@@ -3,12 +3,18 @@
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable
 from dataclasses import dataclass
 from typing import TypeVar
 
 import httpx
 from pydantic import BaseModel
+
+from model_client.authorization import (
+    authorize_from_environment,
+    request_bytes,
+)
 
 AnswerModel = TypeVar("AnswerModel", bound=BaseModel)
 
@@ -91,12 +97,7 @@ class StructuredGenerator:
             ],
             "structured_outputs": {"json": schema.model_json_schema()},
         }
-        body = json.dumps(
-            payload,
-            ensure_ascii=False,
-            allow_nan=False,
-            separators=(",", ":"),
-        ).encode("utf-8")
+        body = request_bytes(payload)
         if len(body) > MAX_REQUEST_BYTES:
             raise GenerationError("generation context exceeds request limit")
 
@@ -169,3 +170,20 @@ class StructuredGenerator:
             parsed=parsed,
             finish_reason="stop",
         )
+
+
+def generation_from_environment() -> StructuredGenerator:
+    required = (
+        "VLLM_GENERATION_BASE_URL",
+        "VLLM_GENERATION_MODEL",
+        "VLLM_GENERATION_REVISION",
+    )
+    if any(not os.environ.get(name) for name in required):
+        raise ValueError("generation configuration is incomplete")
+
+    return StructuredGenerator(
+        base_url=os.environ["VLLM_GENERATION_BASE_URL"],
+        model=os.environ["VLLM_GENERATION_MODEL"],
+        revision=os.environ["VLLM_GENERATION_REVISION"],
+        authorize=authorize_from_environment,
+    )

@@ -13,6 +13,14 @@ from pydantic import BaseModel, Field
 
 from analytics.metrics import content_sha256
 
+from model_client.authorization import (
+    AuthorizationDenied,
+    authorize_from_environment,
+    canonical_endpoint,
+    request_bytes,
+)
+from model_client.generation import AuthorizeRequest
+
 
 class EmbeddingProfile(BaseModel):
     backend: str = Field(min_length=1, max_length=128)
@@ -109,16 +117,15 @@ class OpenAICompatibleEmbeddingBackend:
         query_prefix: str = "",
         document_prefix: str = "",
         timeout: float = 30.0,
+        *,
+        authorize: AuthorizeRequest = authorize_from_environment,
     ):
-        normalized_url = base_url.rstrip("/")
-        if not normalized_url.startswith("http://") and not normalized_url.startswith(
-            "https://"
-        ):
-            raise ValueError("embedding base URL must use http or https")
+        endpoint = canonical_endpoint(base_url.rstrip("/") + "/embeddings")
         if timeout <= 0:
             raise ValueError("embedding timeout must be positive")
-        self._base_url = normalized_url
+        self._endpoint = endpoint
         self._timeout = timeout
+        self._authorize = authorize
         self.profile = EmbeddingProfile(
             backend="openai-compatible-v1",
             model=model,
@@ -130,19 +137,38 @@ class OpenAICompatibleEmbeddingBackend:
             document_prefix=document_prefix,
         )
 
-    def _embed(self, texts: Sequence[str]) -> list[list[float]]:
+    def _embed(
+        self,
+        texts: Sequence[str],
+        operation: str,
+    ) -> list[list[float]]:
         if not texts:
             return []
+
+        encoded = request_bytes(
+            {
+                "model": self.profile.model,
+                "input": list(texts),
+            }
+        )
+        try:
+            self._authorize(self._endpoint, operation, encoded)
+        except AuthorizationDenied:
+            raise EmbeddingServiceError("embedding request is not authorized") from None
+
         try:
             response = httpx.post(
-                f"{self._base_url}/embeddings",
-                json={"model": self.profile.model, "input": list(texts)},
+                self._endpoint,
+                content=encoded,
+                headers={"Content-Type": "application/json"},
                 timeout=self._timeout,
+                trust_env=False,
+                follow_redirects=False,
             )
             response.raise_for_status()
             body = response.json()
-        except (httpx.HTTPError, ValueError) as exc:
-            raise EmbeddingServiceError("embedding service request failed") from exc
+        except (httpx.HTTPError, ValueError):
+            raise EmbeddingServiceError("embedding service request failed") from None
         if (
             isinstance(body, dict)
             and "model" in body
@@ -179,11 +205,11 @@ class OpenAICompatibleEmbeddingBackend:
 
     def embed_documents(self, texts: Sequence[str]) -> list[list[float]]:
         prefixed = [self.profile.document_prefix + text for text in texts]
-        return self._embed(prefixed)
+        return self._embed(prefixed, "embed_documents")
 
     def embed_queries(self, texts: Sequence[str]) -> list[list[float]]:
         prefixed = [self.profile.query_prefix + text for text in texts]
-        return self._embed(prefixed)
+        return self._embed(prefixed, "embed_queries")
 
 
 def live_backend_from_environment() -> OpenAICompatibleEmbeddingBackend:

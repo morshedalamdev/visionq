@@ -120,8 +120,11 @@ def test_openai_adapter_preserves_indexes_dimensions_and_prefixes(monkeypatch):
                 ]
             }
 
-    def fake_post(url, json, timeout):
-        sent.update(url=url, body=json, timeout=timeout)
+    def fake_post(url, *, content, headers, timeout, trust_env, follow_redirects):
+        assert headers == {"Content-Type": "application/json"}
+        assert trust_env is False
+        assert follow_redirects is False
+        sent.update(url=url, body=json.loads(content), timeout=timeout)
         return Response()
 
     monkeypatch.setattr("retrieval.embeddings.httpx.post", fake_post)
@@ -133,6 +136,7 @@ def test_openai_adapter_preserves_indexes_dimensions_and_prefixes(monkeypatch):
         query_prefix="query: ",
         document_prefix="document: ",
         timeout=5,
+        authorize=lambda endpoint, operation, body: None,
     )
 
     result = backend.embed_queries(["one", "two"])
@@ -166,6 +170,7 @@ def test_openai_adapter_rejects_incomplete_or_wrong_dimension(monkeypatch):
         "embedding-model",
         "revision-1",
         2,
+        authorize=lambda endpoint, operation, body: None,
     )
 
     with pytest.raises(ValueError, match="dimension"):
@@ -296,7 +301,13 @@ def test_adapter_rejects_invalid_service_item_without_sorting_it(monkeypatch):
             return {"data": [None]}
 
     monkeypatch.setattr("retrieval.embeddings.httpx.post", lambda *a, **kw: Response())
-    backend = OpenAICompatibleEmbeddingBackend("http://localhost/v1", "fixture", "1", 2)
+    backend = OpenAICompatibleEmbeddingBackend(
+        "http://localhost/v1",
+        "fixture",
+        "1",
+        2,
+        authorize=lambda endpoint, operation, body: None,
+    )
     with pytest.raises(RuntimeError, match="invalid indexes"):
         backend.embed_queries(["text"])
 
@@ -308,6 +319,12 @@ def test_adapter_rejects_contradictory_served_model(monkeypatch):
         json={"model": "different", "data": [{"index": 0, "embedding": [0, 1]}]},
     )
     monkeypatch.setattr("retrieval.embeddings.httpx.post", lambda *a, **kw: response)
-    backend = OpenAICompatibleEmbeddingBackend("http://localhost/v1", "fixture", "1", 2)
+    backend = OpenAICompatibleEmbeddingBackend(
+        "http://localhost/v1",
+        "fixture",
+        "1",
+        2,
+        authorize=lambda endpoint, operation, body: None,
+    )
     with pytest.raises(RuntimeError, match="model"):
         backend.embed_queries(["fixture"])
