@@ -155,3 +155,22 @@ These do not invalidate the owner's accepted evidence semantics.
 
 M5.T1 kickoff remains conditional on the final reopening check; use the exact
 kickoff in docs/operations/m4-live-acceptance.md. M5 implementation not started.
+
+## M4 final closure — 28 November 2026
+
+Status: **passed; M4 closed**. Owner manually reopened NEU-DET v1 real inference
+run `fe274f2d-4def-575b-8aa1-a46c04f61624` twice from Run history and confirmed
+the correct real images, persisted detections and inspection overlays loaded.
+This satisfies the sole remaining browser gate identified in the 28 November
+manual acceptance record. Earlier owner browser findings, 44 preserved screenshots
+and SHA-256 manifest are in `artifacts/m4-manual-20261128/`; automated and live
+results remain in `artifacts/m4-live-20261126/`. Prior strict 333-test/zero-skip,
+frontend 12-test/build, API/MCP/SQL and live application-only model evidence is
+retained without rerunning it. M4.T1–T4 and module integration gate passed.
+
+M6 UI backlog remains non-blocking as listed above. No frozen evidence, restricted
+remote input scope, Azure deployment, commit or push changed for closure.
+Next task: M5.T1 in the user-opened M5 module chat. Preserve application-only
+remote corpus authorization; real detector evidence stays local unless the owner
+makes a separate rights decision or authorizes a local model route. Keep M5 held-out
+questions and evaluation arms unopened until their scheduled tasks.
