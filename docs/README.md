@@ -1,16 +1,11 @@
 # VisionQ thesis project documentation
 
-Last updated: **25 November 2026**. M1.T1 is complete under its recorded scope;
-M1.T2 passed all eight checks at `81f563a`. M1.T3 preflight is next and the M1
-integration gate remains open. M4.T1 passed its local synthetic-development
-gate at `fc60a381`; M4.T2 passed fixture-backed retrieval, M4.T3 passed the
-authenticated five-tool MCP service, and M4.T4 passed the React/FastAPI local
-application with 296 strict tests. The 22 November readiness check resolved the
-Docker build issue for ARM64 and AMD64 and verified the private Compose path.
-Live model acceptance, production authentication, corpus approval and the
-blocked M2.T3/M3 real-data gates remain open.
-See the [development sequence](plan/development-plan.md) and
-[task evidence](agent/TASK_LOG.md).
+Updated 30 November 2026. The private Azure application-only agent and the
+recovered local detector overlay passed the final manual demonstration checks.
+M5 real-data research acceptance remains pending. The disconnected dual-model
+recovery test is deferred until after the defense and remains outstanding.
+See the [defense runbook](operations/defense-demo.md), [current project state](agent/PROJECT_STATE.md)
+and [task evidence](agent/TASK_LOG.md).
 
 VisionQ will combine an industrial image data pipeline, a small supervised defect detector, and a self-hosted LLM agent that answers questions using database evidence and retrieved documents. The LLM is a main research contribution; RAG and a bounded MCP tool server support it. The reference Docker stack will run on an on-demand Azure VM with private Blob backups and a verified local fallback. Resumed M1.T3 must demonstrate that separate private vLLM containers for Qwen generation and EmbeddingGemma retrieval work together on Azure and can restart offline on the Mac.
 

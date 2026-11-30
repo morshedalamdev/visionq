@@ -21,10 +21,12 @@ export function Layout({
   view,
   onView,
   children,
+  onSignOut,
 }: {
   view: View;
   onView: (next: View) => void;
   children: ReactNode;
+  onSignOut?: () => void;
 }) {
   return (
     <div className="shell">
@@ -41,6 +43,7 @@ export function Layout({
             <button
               key={item.id}
               className={view === item.id ? "active" : ""}
+              aria-current={view === item.id ? "page" : undefined}
               onClick={() => onView(item.id)}
             >
               {item.label}
@@ -48,9 +51,10 @@ export function Layout({
           ))}
         </nav>
         <div className="sidebar-note">
-          <strong>Local evidence console</strong>
-          <p>This catalog includes real and synthetic records. Check each record’s evidence label; the agent page remains a fixture.</p>
+          <strong>Evidence scope</strong>
+          <p>Check the evidence label on each run or saved answer.</p>
         </div>
+        {onSignOut && <button onClick={onSignOut}>Sign out</button>}
       </aside>
       <main>{children}</main>
     </div>

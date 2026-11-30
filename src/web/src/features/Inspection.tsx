@@ -14,7 +14,7 @@ export function Inspection({ initialRunId = "" }: { initialRunId?: string }) {
     <section>
       <header className="page-header"><div><span className="eyebrow">Stored predictions</span><h1>Image inspection</h1><p>Original-coordinate persisted boxes are rendered without client-side coordinate conversion.</p></div></header>
       <div className="panel input-row">
-        <label>Inference run ID<input value={runId} onChange={(event) => setRunId(event.target.value)} placeholder="Paste a persisted run UUID" /></label>
+        <label>Inference run ID<input value={runId} onChange={(event) => setRunId(event.target.value)} placeholder="Use the run ID from Run history" /></label>
         <button onClick={() => setLoadedId(runId.trim())} disabled={!runId.trim()}>Load run</button>
       </div>
       {loadedId && <RunInspection key={loadedId} runId={loadedId} />}

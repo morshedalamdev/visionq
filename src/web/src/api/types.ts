@@ -117,6 +117,8 @@ export interface Metric {
 }
 
 export interface Comparison {
+  left: { value: number | null };
+  right: { value: number | null };
   metric_name: string;
   unit: string;
   absolute_delta: number | null;

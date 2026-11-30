@@ -107,7 +107,10 @@ it("preserves each batch in a paired comparison and clears evidence when the pri
   serve((url, init) => {
     if (url.pathname.endsWith("/datasets")) return page([dataset]);
     if (url.pathname.endsWith("/runs")) return page(url.searchParams.has("batch_id") ? [run] : [run, second]);
-    if (url.pathname.endsWith("/compare")) return json({ metrics: [] });
+    if (url.pathname.endsWith("/compare")) return json({ metrics: [{
+      metric_name: "processed_image_count", unit: "images", left: {value: 8}, right: {value: 6},
+      absolute_delta: -2, relative_delta: -0.25, relative_delta_reason: null, percentage_point_delta: null,
+    }] });
     const request = JSON.parse(String(init.body));
     expect(request.scopes).toEqual([
       { role: "left", dataset_version_id: dataset.id, batch_id: run.batch_id, inference_run_id: run.id },
@@ -121,6 +124,7 @@ it("preserves each batch in a paired comparison and clears evidence when the pri
   fireEvent.change(right, { target: { value: second.id } });
   fireEvent.click(screen.getByRole("button", { name: "Capture snapshot" }));
   expect(await screen.findByText("snapshot-one")).toBeVisible();
+  expect(await screen.findByText("-25.0%")).toBeVisible();
   fireEvent.change(screen.getByLabelText("Primary / left run"), { target: { value: second.id } });
   expect(screen.queryByText("snapshot-one")).toBeNull();
 });

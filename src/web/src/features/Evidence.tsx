@@ -6,7 +6,6 @@ import { Badge, ErrorState, LoadingState } from "../components/AsyncState";
 
 export function Evidence() {
   const [fixture, setFixture] = useState<AgentFixture | null>(null);
-  const [question, setQuestion] = useState("");
   const [error, setError] = useState<unknown>(null);
 
   useEffect(() => {
@@ -17,10 +16,6 @@ export function Evidence() {
     <section>
       <header className="page-header"><div><span className="eyebrow">M5 integration contract</span><h1>Agent evidence</h1><p>Saved answers use the bounded M5 agent. The separate M4 example below remains a presentation fixture.</p></div></header>
       <AgentAnswers />
-      <div className="panel question-box">
-        <label>Question<textarea value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Ask an evidence-scoped question…" /></label>
-        <button disabled title="Live agent orchestration is planned for M5.T1">Fixture only — generation disabled</button>
-      </div>
       {error ? <ErrorState error={error} /> : null}
       {!fixture && !error ? <LoadingState /> : null}
       {fixture ? (

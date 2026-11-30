@@ -7,12 +7,12 @@ import { History } from "./features/History";
 import { Inspection } from "./features/Inspection";
 import { Upload } from "./features/Upload";
 
-export default function App() {
+export default function App({ onSignOut }: { onSignOut?: () => void }) {
   const [view, setView] = useState<View>("datasets");
   const [runId, setRunId] = useState("");
 
   return (
-    <Layout view={view} onView={setView}>
+    <Layout view={view} onView={setView} onSignOut={onSignOut}>
       {view === "datasets" ? <Datasets /> : null}
       {view === "history" ? (
         <History

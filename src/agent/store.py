@@ -82,7 +82,10 @@ class AgentStore:
             rows = (
                 conn.execute(
                     text(
-                        "SELECT id,created_at FROM agent_evidence ORDER BY created_at DESC,id LIMIT :limit"
+                        """SELECT e.id,e.created_at,e.payload->>'question' AS question,
+                        f.payload->>'status' AS status FROM agent_evidence e
+                        LEFT JOIN agent_answer_stages f ON f.answer_id=e.id AND f.stage='final'
+                        ORDER BY e.created_at DESC,e.id LIMIT :limit"""
                     ),
                     {"limit": min(max(limit, 1), 100)},
                 )
@@ -90,6 +93,11 @@ class AgentStore:
                 .all()
             )
         return [
-            {"id": str(row["id"]), "created_at": row["created_at"].isoformat()}
+            {
+                "id": str(row["id"]),
+                "created_at": row["created_at"].isoformat(),
+                "question": row["question"],
+                "status": row["status"],
+            }
             for row in rows
         ]

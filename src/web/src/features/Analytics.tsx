@@ -125,14 +125,16 @@ function Snapshot({ datasetId, left, right }: Scope & { right?: InferenceRun }) 
               <div className="table-wrap">
                 <table>
                   <thead>
-                    <tr><th>Metric</th><th>Absolute</th><th>Relative</th><th>Percentage points</th></tr>
+                    <tr><th>Metric</th><th>Left</th><th>Right</th><th>Change (right − left)</th><th>Relative change</th><th>Percentage points</th></tr>
                   </thead>
                   <tbody>
                     {comparisons.map((comparison) => (
                       <tr key={comparison.metric_name}>
-                        <td>{comparison.metric_name}</td>
+                        <td>{comparison.metric_name.replaceAll("_", " ")} ({comparison.unit})</td>
+                        <td>{comparison.left.value ?? "Unavailable"}</td>
+                        <td>{comparison.right.value ?? "Unavailable"}</td>
                         <td>{comparison.absolute_delta ?? "Unavailable"}</td>
-                        <td>{comparison.relative_delta === null ? comparison.relative_delta_reason : comparison.relative_delta.toFixed(3)}</td>
+                        <td>{comparison.relative_delta === null ? comparison.relative_delta_reason?.replaceAll("_", " ") : `${(comparison.relative_delta * 100).toFixed(1)}%`}</td>
                         <td>{comparison.percentage_point_delta ?? "—"}</td>
                       </tr>
                     ))}

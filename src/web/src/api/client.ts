@@ -14,7 +14,7 @@ import type {
 } from "./types";
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "/api";
-const configuredToken = (import.meta.env.VITE_API_TOKEN as string | undefined) ?? "";
+const configuredToken = import.meta.env.DEV ? import.meta.env.VITE_API_TOKEN : "";
 
 export class ApiError extends Error {
   status: number;
@@ -30,7 +30,7 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
   if (!token) {
     throw new ApiError(
       503,
-      "VITE_API_TOKEN is not configured. The API is intentionally unavailable.",
+      "Enter an operator token to access the dashboard.",
     );
   }
   const response = await fetch(`${baseUrl}${path}`, {
@@ -102,9 +102,9 @@ export const api = {
     }
     return getJson<ApiList<InferenceRun>>(`/app/runs?${query}`);
   },
-  run: (id: string) => getJson<RunDetail>(`/app/runs/${id}`),
+  run: (id: string) => getJson<RunDetail>(`/app/runs/${encodeURIComponent(id)}`),
   runImages: (id: string, offset = 0) =>
-    getJson<ApiList<ImageResult>>(`/app/runs/${id}/images?limit=100&offset=${offset}`),
+    getJson<ApiList<ImageResult>>(`/app/runs/${encodeURIComponent(id)}/images?limit=100&offset=${offset}`),
   snapshot: (
     datasetId: string,
     runs: Pick<InferenceRun, "id" | "batch_id">[],
