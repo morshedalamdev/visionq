@@ -45,3 +45,26 @@ def test_projection_excludes_trace_and_snapshot():
     )
     assert "private" not in str(bundle.projection())
     assert "snapshot_id" not in bundle.projection()
+
+
+def test_application_projection_bounds_context_without_mutating_evidence():
+    bundle = Bundle(
+        snapshot_id="s",
+        snapshot_sha256="a" * 64,
+        evidence_kind="application-only",
+        facts=[],
+        passages=[
+            {
+                "reference": f"p{i}",
+                "text": f"text {i}",
+                "citation": {"chunk_id": f"p{i}"},
+            }
+            for i in range(4)
+        ],
+        trace=[],
+    )
+    before = bundle.model_dump()
+    assert len(bundle.projection()["passages"]) == 1
+    assert bundle.model_dump() == before
+    bundle.evidence_kind = "development-fixture"
+    assert len(bundle.projection()["passages"]) == 4

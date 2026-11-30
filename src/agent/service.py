@@ -56,12 +56,14 @@ class AgentRunner:
                 bundle = await collect(
                     snapshot, plan.parsed, question, self.tools, evidence_kind
                 )
+                projection = bundle.projection()
                 # begin() returns only after a successful commit. Failure prevents generation.
                 answer_id = self.store.begin(
                     {
                         "question_id": question_id,
                         "question": question,
                         "bundle": bundle.model_dump(),
+                        "model_projection": projection,
                         "plan": plan.parsed.model_dump(),
                         "plan_raw": plan.raw_content,
                         "prompts": {
@@ -80,7 +82,7 @@ class AgentRunner:
                         "generator": {"model": plan.model, "revision": plan.revision},
                     }
                 )
-                context = {**base, "evidence": bundle.projection()}
+                context = {**base, "evidence": projection}
                 generated = await self.generator.generate(
                     Draft,
                     operation="answer",

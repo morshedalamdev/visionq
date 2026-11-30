@@ -87,10 +87,13 @@ class Bundle(Strict):
 
     def projection(self) -> dict:
         # Never include the complete snapshot, detailed findings or raw trace.
+        selected = (
+            self.passages[:1]
+            if self.evidence_kind == "application-only"
+            else self.passages
+        )
         return {
             "evidence_kind": self.evidence_kind,
             "facts": [x.model_dump() for x in self.facts],
-            "passages": [
-                {"reference": x.reference, "text": x.text} for x in self.passages
-            ],
+            "passages": [{"reference": x.reference, "text": x.text} for x in selected],
         }
