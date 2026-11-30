@@ -17,6 +17,7 @@ from model_client.authorization import (
 from model_client.generation import (
     StructuredGenerator,
     generation_from_environment,
+    schema_instruction,
 )
 from retrieval.embeddings import (
     EmbeddingServiceError,
@@ -206,7 +207,7 @@ def test_generation_policy_checked_each_time(tmp_path, operation):
             "temperature": 0,
             "max_tokens": 500,
             "messages": [
-                {"role": "system", "content": system},
+                {"role": "system", "content": schema_instruction(system, Output)},
                 {
                     "role": "user",
                     "content": json.dumps(

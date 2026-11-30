@@ -26,7 +26,11 @@ MAX_RESPONSE_BYTES = 64 * 1024
 
 
 class GenerationError(RuntimeError):
-    """A sanitized model-service or structured-output failure."""
+    """Sanitized message; raw content is retained only for local audit storage."""
+
+    def __init__(self, message: str, raw_content: str | None = None):
+        super().__init__(message)
+        self.raw_content = raw_content
 
 
 @dataclass(frozen=True)
@@ -36,6 +40,20 @@ class GenerationResult:
     raw_content: str
     parsed: BaseModel
     finish_reason: str
+
+
+def schema_instruction(system: str, schema: type[BaseModel]) -> str:
+    """Make the constrained output contract visible to the model as instructions."""
+    return (
+        system
+        + "\nReturn JSON matching this schema:\n"
+        + json.dumps(
+            schema.model_json_schema(),
+            ensure_ascii=False,
+            allow_nan=False,
+            separators=(",", ":"),
+        )
+    )
 
 
 class StructuredGenerator:
@@ -84,7 +102,7 @@ class StructuredGenerator:
             "temperature": 0,
             "max_tokens": max_tokens,
             "messages": [
-                {"role": "system", "content": system},
+                {"role": "system", "content": schema_instruction(system, schema)},
                 {
                     "role": "user",
                     "content": json.dumps(
@@ -137,6 +155,7 @@ class StructuredGenerator:
         schema: type[AnswerModel],
         response_bytes: bytes,
     ) -> GenerationResult:
+        raw_content = None
         try:
             payload = json.loads(response_bytes)
             if not isinstance(payload, dict):
@@ -150,18 +169,20 @@ class StructuredGenerator:
             choice = choices[0]
             if not isinstance(choice, dict):
                 raise ValueError("invalid choice")
-            if choice.get("finish_reason") != "stop":
-                raise ValueError("generation did not finish normally")
-
             message = choice.get("message")
             if not isinstance(message, dict):
                 raise ValueError("invalid message")
             raw_content = message.get("content")
             if not isinstance(raw_content, str) or not raw_content.strip():
                 raise ValueError("missing structured content")
+            if choice.get("finish_reason") != "stop":
+                raise ValueError("generation did not finish normally")
             parsed = schema.model_validate_json(raw_content)
         except (ValueError, TypeError, KeyError):
-            raise GenerationError("generation response failed validation") from None
+            raise GenerationError(
+                "generation response failed validation",
+                raw_content if isinstance(raw_content, str) else None,
+            ) from None
 
         return GenerationResult(
             model=self.model,

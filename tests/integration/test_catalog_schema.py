@@ -35,7 +35,7 @@ def connection():
                 )
                 assert (
                     conn.scalar(text("SELECT version_num FROM alembic_version"))
-                    == "0008_detector_evidence"
+                    == "0009_agent"
                 )
                 yield conn
             finally:

@@ -12,7 +12,6 @@ import httpx
 from pydantic import BaseModel, Field
 
 from analytics.metrics import content_sha256
-
 from model_client.authorization import (
     AuthorizationDenied,
     authorize_from_environment,

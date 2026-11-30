@@ -123,9 +123,20 @@ def authorize_from_environment(
     body: bytes,
 ) -> None:
     configured = os.environ.get("VISIONQ_MODEL_POLICY_PATH")
-    if not configured:
-        raise AuthorizationDenied("model authorization policy is not configured")
-    path = Path(configured)
-    if not path.is_absolute():
-        raise AuthorizationDenied("model authorization policy path is invalid")
-    FileRequestAuthorizer(path)(endpoint, operation, body)
+    if configured:
+        path = Path(configured)
+        if not path.is_absolute():
+            raise AuthorizationDenied("model authorization policy path is invalid")
+        try:
+            FileRequestAuthorizer(path)(endpoint, operation, body)
+            return
+        except AuthorizationDenied:
+            if not os.environ.get("VISIONQ_APPLICATION_PROJECTION_POLICY"):
+                raise
+    projection = os.environ.get("VISIONQ_APPLICATION_PROJECTION_POLICY")
+    if projection:
+        from model_client.projection_policy import authorize_projection
+
+        authorize_projection(endpoint, operation, body, Path(projection))
+        return
+    raise AuthorizationDenied("model authorization policy is not configured")

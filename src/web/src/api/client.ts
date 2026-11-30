@@ -1,3 +1,4 @@
+import type { SavedAnswer } from "../features/AgentAnswers";
 import type {
   AgentFixture,
   ApiList,
@@ -61,6 +62,13 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 export const api = {
+  agentQuestions: () => getJson<{ evidence_kind: string; questions: {id: string; question: string}[] }>("/agent/questions"),
+  agentHistory: () => getJson<{ items: {id: string; created_at: string}[] }>("/agent/answers"),
+  savedAnswer: (id: string) => getJson<SavedAnswer>(`/agent/answers/${encodeURIComponent(id)}`),
+  agentAnswer: (questionId: string) => request("/agent/answers", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({question_id: questionId}),
+  }).then((response) => response.json() as Promise<SavedAnswer>),
   datasets: (offset = 0) => getJson<ApiList<Dataset>>(`/app/datasets?limit=100&offset=${offset}`),
   dataset: (id: string) => getJson<DatasetSummary>(`/app/datasets/${id}`),
   batches: (datasetId?: string, offset = 0) =>

@@ -130,3 +130,29 @@ def test_invalid_output_fails_closed(model, finish_reason, content):
                 timeout_seconds=5,
             )
         )
+
+
+def test_schema_is_visible_in_model_instructions():
+    from model_client.generation import schema_instruction
+
+    rendered = schema_instruction("Return structured data.", Output)
+    assert rendered.startswith("Return structured data.")
+    assert '"required":["value"]' in rendered
+
+
+def test_truncated_content_is_preserved_for_local_audit():
+    generator = StructuredGenerator(
+        base_url="http://model.invalid/v1",
+        model="test-model",
+        revision="1",
+        authorize=lambda *args: None,
+    )
+    import json
+
+    payload = {
+        "model": "test-model",
+        "choices": [{"finish_reason": "length", "message": {"content": '{"value":'}}],
+    }
+    with pytest.raises(GenerationError) as failure:
+        generator._decode(Output, json.dumps(payload).encode())
+    assert failure.value.raw_content == '{"value":'

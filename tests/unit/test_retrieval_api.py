@@ -1,10 +1,12 @@
 from __future__ import annotations
 
+import json
 from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
 from api.main import create_app
+from model_client.authorization import request_bytes, request_sha256
 from retrieval.embeddings import DeterministicEmbeddingBackend
 
 
@@ -70,10 +72,36 @@ def test_retrieval_request_validation_limits_top_k_and_query(monkeypatch):
     assert valid.status_code == 200
 
 
-def test_configured_live_profile_surfaces_an_outage(monkeypatch):
+def test_configured_live_profile_surfaces_an_outage(monkeypatch, tmp_path):
     import httpx
 
+    calls = []
+    body = request_body()
+    encoded = request_bytes({"model": "fixture", "input": [body["query"]]})
+    policy = tmp_path / "policy.json"
+    policy.write_text(
+        json.dumps(
+            {
+                "format": "visionq-model-policy-v1",
+                "scope": "application-only",
+                "grants": [
+                    {
+                        "endpoint": "http://local.invalid/v1/embeddings",
+                        "model": "fixture",
+                        "operation": "embed_queries",
+                        "body_sha256": request_sha256(encoded),
+                        "review_reference": "synthetic outage test; mocked transport only",
+                    }
+                ],
+            }
+        )
+    )
+    monkeypatch.setenv("VISIONQ_MODEL_POLICY_PATH", str(policy))
+    monkeypatch.delenv("VLLM_EMBEDDING_QUERY_PREFIX", raising=False)
+
     def unavailable(*args, **kwargs):
+        calls.append(kwargs["content"])
+        assert kwargs["content"] == encoded
         raise httpx.ConnectError("private endpoint unavailable")
 
     monkeypatch.setattr("retrieval.embeddings.httpx.post", unavailable)
@@ -91,8 +119,10 @@ def test_configured_live_profile_surfaces_an_outage(monkeypatch):
     ) as client:
         response = client.post(
             "/retrieval/search",
-            json=request_body(),
+            json=body,
             headers={"Authorization": "Bearer secret"},
         )
         assert response.status_code == 503
         assert response.json()["detail"] == "embedding service request failed"
+
+    assert calls == [encoded]

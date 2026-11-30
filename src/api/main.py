@@ -13,6 +13,7 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.exc import SQLAlchemyError
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from api.agent import router as agent_router
 from api.analytics import router as analytics_router
 from api.dashboard import UPLOAD_LIMIT
 from api.dashboard import router as dashboard_router
@@ -123,6 +124,7 @@ def create_app(
         allow_methods=["GET", "POST"],
         allow_headers=["Authorization", "Content-Type"],
     )
+    application.include_router(agent_router)
     application.include_router(analytics_router)
     application.include_router(retrieval_router)
     application.include_router(dashboard_router)
