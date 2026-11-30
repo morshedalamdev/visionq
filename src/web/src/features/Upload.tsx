@@ -6,6 +6,8 @@ import { Badge, ErrorState } from "../components/AsyncState";
 import { usePage } from "../api/usePage";
 import { PageControls } from "../components/PageControls";
 
+import { UploadInspection } from "./UploadInspection";
+
 const maxBytes = 20_000_000;
 
 export function validateImageFile(file: File): string | null {
@@ -49,7 +51,7 @@ export function Upload() {
   };
 
   const submit = () => {
-    if (!file || (datasetId && !batchId) || submitting) return;
+    if (!file || submitting) return;
     setSubmitting(true);
     setError(null);
     api.upload(file, datasetId || undefined, batchId || undefined)
@@ -63,7 +65,7 @@ export function Upload() {
 
   return (
     <section>
-      <header className="page-header"><div><span className="eyebrow">Controlled intake</span><h1>Image upload</h1><p>Uploads are validated, staged and persisted as requests. This M4 contract does not auto-register a catalog asset or run inference.</p></div></header>
+      <header className="page-header"><div><span className="eyebrow">Controlled intake</span><h1>Image upload</h1><p>Uploads are validated, staged and persisted as requests. Explicit local inspection is separate from frozen research datasets.</p></div></header>
       {error ? <ErrorState error={error} /> : null}
       <div className="two-column">
         <div className="panel">
@@ -74,8 +76,8 @@ export function Upload() {
           <PageControls page={datasets} label="datasets" />
           <label>Requested batch<select value={batchId} disabled={!datasetId} onChange={(event) => setBatchId(event.target.value)}><option value="">No batch selected</option>{batchId && !batches.items.some(item => item.id === batchId) && <option value={batchId}>{batchId}</option>}{batches.items.map((batch) => <option key={batch.id} value={batch.id}>{batch.split ?? batch.kind} · {batch.member_count}</option>)}</select></label>
           {datasetId && <PageControls page={batches} label="batches" />}
-          {datasetId && !batchId && <p>Select a batch to scope this request.</p>}
-          <button disabled={!file || (!!datasetId && !batchId) || submitting} onClick={submit}>{submitting ? "Uploading…" : "Create upload request"}</button>
+
+          <button disabled={!file || submitting} onClick={submit}>{submitting ? "Uploading…" : "Create upload request"}</button>
           {latest ? <div className="state-card"><strong>Request persisted</strong><span>{latest.id}</span><Badge value={latest.inference_state} /></div> : null}
         </div>
         <div className="panel">
@@ -88,6 +90,7 @@ export function Upload() {
                 <div><strong>{upload.original_filename}</strong><span>{upload.width}×{upload.height} · {(upload.byte_count / 1024).toFixed(1)} KiB</span></div>
                 <Badge value={upload.status} /><Badge value={upload.inference_state} />
                 <code>{upload.content_sha256}</code>
+                <UploadInspection uploadId={upload.id} />
               </article>
             ))}
           </div>

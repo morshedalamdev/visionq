@@ -270,3 +270,31 @@ expose immutable model/dataset-scoped evaluation and hardware performance links;
 React renders those records with explicit evidence labels. Complete context
 snapshots are bounded to5,000 quality findings and8MiB and reject larger inputs.
 See operations/m4-live-acceptance.md; browser acceptance remains open.
+
+
+## M6 local inspection extension — 30 November 2026
+
+The System Designer and owner approved explicit local single-image inference.
+Migration 0010 adds upload_inspections, separate from research inference_runs,
+image_results, detections, batches and snapshots. It references an existing
+upload and registered model, stores model/image provenance and prediction JSON,
+and points to a content-addressed overlay produced by the existing renderer.
+The existing YOLO predictor and prediction validator are reused unchanged.
+Unique upload/model identity and a PostgreSQL session advisory lock prevent
+repeat/concurrent detector execution. Successful rows are reused. Failed or
+interrupted rows can be explicitly retried after the old connection releases
+its lock. No automatic startup execution or research analytics inclusion occurs.
+Execution is disabled by default; VISIONQ_LOCAL_INSPECTION=1 enables it only on
+the local detector host. Keep it unset on Azure. The dashboard reports unavailable
+execution rather than supplying simulated predictions.
+
+Implementation is in progress, not accepted or deployed. An isolated disposable
+PostgreSQL cluster migrated to 0010 successfully. Two fixture integration tests
+passed for persisted empty/nonempty results, overlays and duplicate suppression;
+five upload unit tests and all 13 existing frontend tests passed. TypeScript and
+production build passed. The existing real checkpoint ran locally against the
+recovered rendered demo image as a runtime smoke only (four detections); this
+is neither a research result nor full real upload-to-persistence acceptance.
+Failure/concurrency recovery coverage, dedicated inspection presentation tests,
+full real-model API acceptance, broader workflow review and rollback-backed Azure
+deployment remain outstanding. Existing research and recovery stores unchanged.

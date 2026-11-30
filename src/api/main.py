@@ -17,6 +17,7 @@ from api.agent import router as agent_router
 from api.analytics import router as analytics_router
 from api.dashboard import UPLOAD_LIMIT
 from api.dashboard import router as dashboard_router
+from api.inspection import router as inspection_router
 from api.retrieval import router as retrieval_router
 from retrieval.embeddings import EmbeddingBackend, live_backend_from_environment
 from worker.db import database
@@ -128,6 +129,7 @@ def create_app(
     application.include_router(analytics_router)
     application.include_router(retrieval_router)
     application.include_router(dashboard_router)
+    application.include_router(inspection_router)
     return application
 
 

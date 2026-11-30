@@ -46,13 +46,15 @@ it("resets history pagination on filter change and ignores the late old page", a
   expect(inspect).toHaveBeenCalledWith("partial-run");
 });
 
-it("requires a complete scoped upload, reports an API rejection, then refreshes staged history", async () => {
+it("allows optional batch scope, reports an API rejection, then refreshes staged history", async () => {
   let posted = 0;
   const staged = { id: "staged", inference_state: "pending_registration", status: "ready",
     original_filename: "sample.png", width: 1, height: 1, byte_count: 12 };
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview");
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
   serve((url, init) => {
+    if (url.pathname.endsWith("/capability")) return json({available: false, reason: "Local detector execution is unavailable on this host."});
+    if (url.pathname.includes("/inspections/")) return json({items: []});
     if (url.pathname.endsWith("/datasets")) return page([dataset]);
     if (url.pathname.endsWith("/batches")) {
       expect(url.searchParams.get("dataset_version_id")).toBe(dataset.id);
@@ -70,7 +72,7 @@ it("requires a complete scoped upload, reports an API rejection, then refreshes 
   fireEvent.change(screen.getByLabelText("Select PNG or JPEG"), { target: { files: [new File(["image"], "sample.png", { type: "image/png" })] } });
   fireEvent.change(screen.getByLabelText("Requested dataset"), { target: { value: dataset.id } });
   const submit = screen.getByRole("button", { name: "Create upload request" });
-  expect(submit).toBeDisabled();
+  expect(submit).toBeEnabled();
   await screen.findByRole("option", { name: /validation/ });
   fireEvent.change(screen.getByLabelText("Requested batch"), { target: { value: "batch-1" } });
   fireEvent.click(submit);
@@ -105,6 +107,8 @@ it("opens inspection directly, authenticates artifact fetches, and separates fai
 it("preserves each batch in a paired comparison and clears evidence when the primary changes", async () => {
   const second = { ...run, id: "second-run", batch_id: "two" };
   serve((url, init) => {
+    if (url.pathname.endsWith("/capability")) return json({available: false, reason: "Local detector execution is unavailable on this host."});
+    if (url.pathname.includes("/inspections/")) return json({items: []});
     if (url.pathname.endsWith("/datasets")) return page([dataset]);
     if (url.pathname.endsWith("/runs")) return page(url.searchParams.has("batch_id") ? [run] : [run, second]);
     if (url.pathname.endsWith("/compare")) return json({ metrics: [{

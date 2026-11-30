@@ -579,7 +579,7 @@ def upload_image(
         batch = str(UUID(batch_id)) if batch_id else None
     except ValueError:
         raise HTTPException(422, "invalid upload scope UUID") from None
-    if bool(batch) != bool(dataset):
+    if batch and not dataset:
         raise HTTPException(422, "batch upload scope requires a dataset version")
     with request.app.state.engine.connect() as connection:
         if dataset is not None:

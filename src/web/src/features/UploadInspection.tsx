@@ -1,0 +1,56 @@
+import { useEffect, useState } from "react";
+import { api, type InspectionRecord } from "../api/client";
+import { ErrorState } from "../components/AsyncState";
+
+export function UploadInspection({ uploadId }: { uploadId: string }) {
+  const [available, setAvailable] = useState(false);
+  const [reason, setReason] = useState("Checking local detector availability…");
+  const [model, setModel] = useState("");
+  const [rows, setRows] = useState<InspectionRecord[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [overlay, setOverlay] = useState("");
+  useEffect(() => {
+    let active = true;
+    api.inspectionCapability().then(value => {
+      if (active) { setAvailable(value.available); setReason(value.reason ?? "Local detector available"); }
+    }).catch(setError);
+    api.inspections(uploadId).then(value => { if (active) setRows(value.items); }).catch(setError);
+    return () => { active = false; };
+  }, [uploadId]);
+  useEffect(() => {
+    const row = rows.find(item => item.status === "succeeded");
+    if (!row) return;
+    let active = true;
+    let url = "";
+    api.artifactUrl(`/app/inspections/${uploadId}/overlay/${row.id}`).then(value => {
+      url = value;
+      if (active) setOverlay(value); else URL.revokeObjectURL(value);
+    }).catch(setError);
+    return () => { active = false; if (url) URL.revokeObjectURL(url); };
+  }, [rows, uploadId]);
+  async function execute() {
+    setBusy(true); setError(null);
+    try {
+      await api.inspect(uploadId, model);
+    } catch (failure) { setError(failure); }
+    finally {
+      try { setRows((await api.inspections(uploadId)).items); } catch (failure) { setError(failure); }
+      setBusy(false);
+    }
+  }
+  return <div>
+    <p>{reason}. Operational inspection is separate from research evaluation.</p>
+    {error ? <ErrorState error={error} /> : null}
+    {available && <><label>Registered local YOLO11n model ID<input value={model} onChange={event => setModel(event.target.value)} /></label>
+      <button disabled={busy || !model} onClick={execute}>{busy ? "Running local inspection…" : "Inspect image / retry failed inspection"}</button></>}
+    {rows.map(row => <div key={row.id}>
+      <p>Inspection {row.id}: {row.status} · attempts {row.attempts}</p>
+      <code>Checkpoint: {row.provenance.checkpoint_sha256}</code>
+      {row.last_error && <p role="alert">{row.last_error}</p>}
+      {row.result && <><p>{row.result.detection_count === 0 ? "Completed successfully: no detections above the configured threshold. This does not certify the image as defect-free." : `${row.result.detection_count} detections`}</p>
+      {row.result.detections.map((d, i) => <p key={i}>Class {d.cls} · confidence {d.conf.toFixed(3)} · box {d.box.join(", ")}</p>)}</>}
+    </div>)}
+    {overlay && <img className="upload-preview" src={overlay} alt="Persisted local inspection overlay" />}
+  </div>;
+}

@@ -62,7 +62,17 @@ async function getJson<T>(path: string): Promise<T> {
   return (await request(path)).json() as Promise<T>;
 }
 
+export type InspectionRecord = {
+  id: string; status: string; attempts: number; last_error: string | null;
+  provenance: { checkpoint_sha256: string };
+  result: { detection_count: number; detections: {cls: number; conf: number; box: number[]}[] } | null;
+};
+
 export const api = {
+  inspectionCapability: () => getJson<{available: boolean; reason: string | null}>("/app/inspections/capability"),
+  inspections: (id: string) => getJson<{items: InspectionRecord[]}>(`/app/inspections/${encodeURIComponent(id)}`),
+  inspect: (id: string, model: string) => request(`/app/inspections/${encodeURIComponent(id)}/${encodeURIComponent(model)}`, {method: "POST"}),
+
   agentQuestions: () => getJson<{ evidence_kind: string; questions: {id: string; question: string}[] }>("/agent/questions"),
   agentHistory: () => getJson<{ items: {id: string; created_at: string}[] }>("/agent/answers"),
   savedAnswer: (id: string) => getJson<SavedAnswer>(`/agent/answers/${encodeURIComponent(id)}`),

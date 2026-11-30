@@ -66,3 +66,20 @@ def test_upload_limits_multipart_before_form_parsing(
         )
     assert response.status_code == 413
     assert list(tmp_path.iterdir()) == []
+
+
+def test_upload_rejects_batch_without_dataset(tmp_path):
+    stream = io.BytesIO()
+    Image.new("RGB", (3, 3)).save(stream, "PNG")
+    app = create_app(
+        engine=object(), analytics_api_token="secret", artifact_root=tmp_path
+    )
+    with TestClient(app) as client:
+        response = client.post(
+            "/app/uploads",
+            headers={"Authorization": "Bearer secret"},
+            files={"file": ("image.png", stream.getvalue(), "image/png")},
+            data={"batch_id": "00000000-0000-0000-0000-000000000001"},
+        )
+    assert response.status_code == 422
+    assert "requires a dataset" in response.json()["detail"]
