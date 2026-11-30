@@ -67,6 +67,10 @@ def arguments_for(snapshot: dict, tool: str, question: str) -> dict:
         raise ValueError("missing primary or left scope")
     scope = primary["scope"]
     args = {"snapshot_id": str(snapshot["id"])}
+    if tool in {"get_batch_metrics", "get_run_provenance"} and scope.get(
+        "cohort_membership_sha256"
+    ):
+        args["cohort_id"] = scope["cohort_membership_sha256"]
     if tool == "get_batch_metrics":
         args.update(
             batch_id=scope["batch_id"],
@@ -130,6 +134,8 @@ async def collect(
             if (
                 result["scope"]["batch_id"] != args["batch_id"]
                 or result["scope"]["inference_run_id"] != args["inference_run_id"]
+                or result["scope"].get("cohort_membership_sha256")
+                != args.get("cohort_id")
             ):
                 raise ValueError("metric scope mismatch")
             for metric in result["metrics"]:
@@ -169,6 +175,28 @@ async def collect(
                             },
                         )
                     )
+            if snapshot["payload"].get("projection_version") == "m5t2-v1":
+                for metric in result["metrics"]:
+                    for field, unit in (
+                        ("relative_delta", "fraction"),
+                        ("percentage_point_delta", "percentage_points"),
+                    ):
+                        if metric[field] is not None:
+                            facts.append(
+                                Fact(
+                                    reference=f"n{len(facts)}",
+                                    metric_name=metric["metric_name"] + "." + field,
+                                    value=metric[field],
+                                    unit=unit,
+                                    basis={
+                                        "left": metric["left"],
+                                        "right": metric["right"],
+                                        "definition_sha256": metric[
+                                            "definition_sha256"
+                                        ],
+                                    },
+                                )
+                            )
         elif name == "get_quality_report":
             for key in ("finding_count", "quarantined_image_count"):
                 facts.append(

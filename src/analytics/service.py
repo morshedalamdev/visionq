@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any, Callable
 from uuid import NAMESPACE_URL, UUID, uuid5
@@ -115,6 +117,54 @@ def _load_scope(connection, scope: AnalyticsScope) -> dict[str, Any]:
     return _plain(dict(row))
 
 
+def _cohort_identity(connection, scope, loaded):
+    if scope.cohort_side is None:
+        return None
+    whole = _counts(connection, replace(scope, cohort_side=None))
+    if (
+        loaded["run_status"] != "succeeded"
+        or whole["processed"] != loaded["member_count"]
+        or whole["observed"] != loaded["member_count"]
+        or loaded["expected_items"] != loaded["member_count"]
+    ):
+        raise AnalyticsScopeError("cohorts require a complete successful source run")
+    rows = (
+        connection.execute(
+            text("""
+        SELECT ir.asset_id, ir.image_sha256
+        FROM image_results ir JOIN batch_items bi
+          ON bi.asset_id=ir.asset_id AND bi.batch_id=ir.batch_id
+         AND bi.dataset_version_id=ir.dataset_version_id
+        WHERE ir.run_id=CAST(:inference_run_id AS uuid)
+          AND ir.batch_id=CAST(:batch_id AS uuid)
+          AND ir.dataset_version_id=CAST(:dataset_version_id AS uuid)
+        ORDER BY ir.asset_id
+    """),
+            scope.as_dict(),
+        )
+        .mappings()
+        .all()
+    )
+    if len(rows) != loaded["member_count"]:
+        raise AnalyticsScopeError("source results do not match batch membership")
+
+    members = [
+        str(r["asset_id"])
+        for r in rows
+        if int(hashlib.sha256(r["image_sha256"].encode()).hexdigest(), 16) % 2
+        == scope.cohort_side
+    ]
+    if not members:
+        raise AnalyticsScopeError("empty analytical cohort")
+    return {
+        "scope_kind": "analytical-subset",
+        "cohort_side": scope.cohort_side,
+        "cohort_rule": "sha256-image-digest-mod2-v1",
+        "cohort_membership_sha256": content_sha256(sorted(members)),
+        "cohort_source_membership_sha256": loaded["membership_sha256"],
+    }
+
+
 def _counts(connection, scope: AnalyticsScope) -> dict[str, int]:
     row = (
         connection.execute(
@@ -130,12 +180,19 @@ def _counts(connection, scope: AnalyticsScope) -> dict[str, int]:
                     WHERE run_id = CAST(:inference_run_id AS uuid)
                       AND dataset_version_id = CAST(:dataset_version_id AS uuid)
                       AND batch_id = CAST(:batch_id AS uuid)
+                      AND (CAST(:cohort_side AS integer) IS NULL OR
+                           get_byte(sha256(convert_to(image_sha256,'UTF8')),31)%2 = :cohort_side)
                 ),
                 membership AS (
-                    SELECT count(DISTINCT asset_id) AS member_count
-                    FROM batch_items
-                    WHERE batch_id = CAST(:batch_id AS uuid)
-                      AND dataset_version_id = CAST(:dataset_version_id AS uuid)
+                    SELECT count(DISTINCT bi.asset_id) AS member_count
+                    FROM batch_items bi
+                    LEFT JOIN image_results ir ON ir.asset_id=bi.asset_id
+                      AND ir.batch_id=bi.batch_id AND ir.dataset_version_id=bi.dataset_version_id
+                      AND ir.run_id=CAST(:inference_run_id AS uuid)
+                    WHERE bi.batch_id = CAST(:batch_id AS uuid)
+                      AND bi.dataset_version_id = CAST(:dataset_version_id AS uuid)
+                      AND (CAST(:cohort_side AS integer) IS NULL OR
+                           get_byte(sha256(convert_to(ir.image_sha256,'UTF8')),31)%2 = :cohort_side)
                 )
                 SELECT
                     membership.member_count,
@@ -147,7 +204,7 @@ def _counts(connection, scope: AnalyticsScope) -> dict[str, int]:
                 FROM membership
                 CROSS JOIN result_counts
             """),
-            scope.as_dict(),
+            {**scope.as_dict(), "cohort_side": scope.cohort_side},
         )
         .mappings()
         .one()
@@ -170,12 +227,14 @@ def _prediction_counts(connection, scope: AnalyticsScope) -> dict[str, int]:
                   AND ir.dataset_version_id = CAST(:dataset_version_id AS uuid)
                   AND ir.batch_id = CAST(:batch_id AS uuid)
                   AND ir.status = 'succeeded'
+                  AND (CAST(:cohort_side AS integer) IS NULL OR
+                       get_byte(sha256(convert_to(ir.image_sha256,'UTF8')),31)%2 = :cohort_side)
                   AND (
                       CAST(:class_id AS integer) IS NULL
                       OR d.class_id = CAST(:class_id AS integer)
                   )
             """),
-            scope.as_dict(),
+            {**scope.as_dict(), "cohort_side": scope.cohort_side},
         )
         .mappings()
         .one()
@@ -257,11 +316,12 @@ def _build_evidence(
     loaded = _load_scope(connection, scope)
     if hook is not None:
         hook("after_scope_read")
+    cohort = _cohort_identity(connection, scope, loaded)
     counts = _counts(connection, scope)
     predictions = _prediction_counts(connection, scope)
     quality = _quality_counts(connection, scope)
 
-    if counts["member_count"] != loaded["member_count"]:
+    if cohort is None and counts["member_count"] != loaded["member_count"]:
         raise SnapshotPersistenceError("batch membership count is inconsistent")
     if counts["observed"] > counts["member_count"]:
         raise SnapshotPersistenceError("run contains results outside batch membership")
@@ -334,6 +394,7 @@ def _build_evidence(
             "inference_run_id": loaded["inference_run_id"],
             "model_id": loaded["model_id"],
             "class_id": scope.class_id,
+            **(cohort or {}),
         },
         "filters": {
             "dataset_version": True,
@@ -343,7 +404,9 @@ def _build_evidence(
         },
         "coverage": {
             "batch_member_count": member_count,
-            "expected_result_count": loaded["expected_items"],
+            "expected_result_count": counts["member_count"]
+            if cohort
+            else loaded["expected_items"],
             "observed_result_count": counts["observed"],
             "processed_image_count": processed,
             "failed_image_count": counts["failed"],
@@ -639,6 +702,11 @@ def capture_context_snapshot(
                 "query_version": QUERY_VERSION,
                 "metric_catalog_version": METRIC_CATALOG_VERSION,
                 "scope_set": scope_set,
+                **(
+                    {"projection_version": "m5t2-v1"}
+                    if any(scope.cohort_side is not None for _, scope in scopes)
+                    else {}
+                ),
                 "pinned_retrieval": pin,
             }
             if len(canonical_bytes(payload)) > MAX_CONTEXT_PAYLOAD_BYTES:
@@ -780,6 +848,19 @@ def compare_payloads(
             raise AnalyticsCompatibilityError(
                 f"incompatible comparison: {group}.{field} differs"
             )
+    left_scope, right_scope = left["scope"], right["scope"]
+    if left_scope.get("scope_kind") or right_scope.get("scope_kind"):
+        for field in (
+            "scope_kind",
+            "batch_id",
+            "inference_run_id",
+            "cohort_rule",
+            "cohort_source_membership_sha256",
+        ):
+            if left_scope.get(field) != right_scope.get(field):
+                raise AnalyticsCompatibilityError(
+                    "incompatible analytical cohort source"
+                )
     if left["scope"]["class_id"] != right["scope"]["class_id"]:
         raise AnalyticsCompatibilityError(
             "incompatible comparison: class filters differ"

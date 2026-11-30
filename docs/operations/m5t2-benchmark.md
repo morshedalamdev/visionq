@@ -162,3 +162,34 @@ executable scope/index checks remain absent, and freeze is rejected. Final focus
 regression:85 passed,zero skipped,0.29s; lint/format/diff passed. Earlier draft counts
 and unverified-gold totals above are historical, not current. No transfer approval
 or M5.T2 acceptance is claimed.
+
+
+## M5.T2 local bindings and transfer decision, 30 November
+
+Bound 12 development and 48 held-out question records to reopened PostgreSQL
+snapshot hashes, split-specific corpus/index pins and resolvable source chunk
+IDs and text hashes. The original draft/gold files remain available. The local
+deterministic indexes verify source availability. The shared document-search
+contract exposes these source chunks to B1 and B2/P. Class-scoped metrics,
+whole-catalog quality severity totals, provenance configuration and compatible
+and incompatible cohort comparisons passed local MCP service checks. Empirical
+retrieval recall and arm performance remain scheduled evaluation measurements.
+The existing 341-test regression is supplemented by 55 focused benchmark and
+authorization tests passing in 0.25s. Diff check passed.
+
+Evidence under artifacts/m5t2-local-20261130 includes bind.py, local-bindings.json,
+both bound JSONL files, local-binding-seal.json and final-package-review.json.
+The proposed transfer manifest hash is
+cdae5a87c09cec562dc02af48cba421b3f707539a5a4f9d3b36edcd150450393.
+Only enumerated source documents/exports and scheduled question text are
+candidates. Gold, membership maps and internal snapshot/index IDs stay local.
+No remote transfer occurred. Rights basis and explicit owner approval remain
+outstanding. M5.T2 overall acceptance and M5.T3 advancement are pending.
+Use the documented rights review for a focused institutional decision on private
+inference with derived statistics. Application-only or synthetic results cannot
+substitute for the planned real-data arms.
+
+Implementation continues through December 1. December 2 is for thesis,
+presentation, demo and rehearsal. Defense is December 3 at 09:00. Azure
+application deployment stays in M6.T1. Experiment configuration freezes before
+held-out evaluation independently of product release scheduling.

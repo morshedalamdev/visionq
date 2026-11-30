@@ -14,7 +14,7 @@ import type {
 } from "./types";
 
 const baseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "/api";
-const token = (import.meta.env.VITE_API_TOKEN as string | undefined) ?? "";
+const configuredToken = (import.meta.env.VITE_API_TOKEN as string | undefined) ?? "";
 
 export class ApiError extends Error {
   status: number;
@@ -26,6 +26,7 @@ export class ApiError extends Error {
 }
 
 async function request(path: string, init: RequestInit = {}): Promise<Response> {
+  const token = configuredToken || sessionStorage.getItem("visionq-operator-token");
   if (!token) {
     throw new ApiError(
       503,

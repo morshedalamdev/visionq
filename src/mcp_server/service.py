@@ -85,6 +85,7 @@ class MCPToolService:
         batch_id: UUID | str | None = None,
         inference_run_id: UUID | str | None = None,
         role: str | None = None,
+        cohort_id: str | None = None,
     ) -> dict:
         batch = _uuid(batch_id, "batch_id") if batch_id is not None else None
         run = (
@@ -100,6 +101,11 @@ class MCPToolService:
             if batch is not None and str(scope.get("batch_id")) != batch:
                 continue
             if run is not None and str(scope.get("inference_run_id")) != run:
+                continue
+            if (
+                cohort_id is not None
+                and scope.get("cohort_membership_sha256") != cohort_id
+            ):
                 continue
             matches.append(item)
         if len(matches) != 1:
@@ -127,12 +133,14 @@ class MCPToolService:
         inference_run_id: UUID,
         metric_names: list[str],
         class_id: int | None,
+        cohort_id: str | None = None,
     ) -> BatchMetricsResponse:
         snapshot = self._snapshot(snapshot_id)
         evidence = self._scope(
             snapshot,
             batch_id=batch_id,
             inference_run_id=inference_run_id,
+            cohort_id=cohort_id,
         )["evidence"]
         captured_class = evidence["scope"].get("class_id")
         if class_id is not None and class_id != captured_class:
@@ -241,11 +249,13 @@ class MCPToolService:
         self,
         snapshot_id: UUID,
         inference_run_id: UUID,
+        cohort_id: str | None = None,
     ) -> RunProvenanceResponse:
         snapshot = self._snapshot(snapshot_id)
         item = self._scope(
             snapshot,
             inference_run_id=inference_run_id,
+            cohort_id=cohort_id,
         )["evidence"]
         provenance = item["provenance"]
         links = item.get("evaluation_links")

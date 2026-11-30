@@ -82,3 +82,11 @@ def test_supporting_fields_reject_metadata():
         SupportingFields.model_validate(
             {"scope": "S01", "metadata": {"source": "private"}}
         )
+
+
+def test_analytics_rejects_invalid_cohort_selector():
+    from analytics.metrics import AnalyticsScope, MetricDefinitionError
+
+    for selector in (-1, 2, True, "1"):
+        with pytest.raises(MetricDefinitionError, match="cohort_side"):
+            AnalyticsScope("dataset", "batch", "run", cohort_side=selector)

@@ -229,6 +229,13 @@ class AnalyticsScope:
     batch_id: str
     inference_run_id: str
     class_id: int | None = None
+    cohort_side: int | None = None
+
+    def __post_init__(self):
+        if self.cohort_side is not None and (
+            type(self.cohort_side) is not int or self.cohort_side not in (0, 1)
+        ):
+            raise MetricDefinitionError("cohort_side must be 0 or 1")
 
     @classmethod
     def from_values(
@@ -237,6 +244,7 @@ class AnalyticsScope:
         batch_id: str,
         inference_run_id: str,
         class_id: int | None = None,
+        cohort_side: int | None = None,
     ) -> AnalyticsScope:
         for label, value in (
             ("dataset_version_id", dataset_version_id),
@@ -256,6 +264,7 @@ class AnalyticsScope:
             str(batch_id),
             str(inference_run_id),
             class_id,
+            cohort_side,
         )
 
     def as_dict(self) -> dict[str, Any]:

@@ -132,6 +132,7 @@ def create_mcp_server(
         inference_run_id: UUID,
         metric_names: Annotated[list[str], Field(min_length=1)],
         class_id: Annotated[int | None, Field(ge=0, le=5)] = None,
+        cohort_id: Annotated[str | None, Field(pattern=r"^[0-9a-f]{64}$")] = None,
     ) -> BatchMetricsResponse:
         """Read canonical metrics from one immutable authorized snapshot."""
         return await bounded_call(
@@ -141,6 +142,7 @@ def create_mcp_server(
                 inference_run_id,
                 metric_names,
                 class_id,
+                cohort_id,
             ),
             settings.tool_timeout_seconds,
             "get_batch_metrics",
@@ -193,10 +195,11 @@ def create_mcp_server(
     async def get_run_provenance(
         snapshot_id: UUID,
         inference_run_id: UUID,
+        cohort_id: Annotated[str | None, Field(pattern=r"^[0-9a-f]{64}$")] = None,
     ) -> RunProvenanceResponse:
         """Read captured dataset, model, batch and run lineage."""
         return await bounded_call(
-            lambda: service.run_provenance(snapshot_id, inference_run_id),
+            lambda: service.run_provenance(snapshot_id, inference_run_id, cohort_id),
             settings.tool_timeout_seconds,
             "get_run_provenance",
             slots,

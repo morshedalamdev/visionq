@@ -191,3 +191,39 @@ All 12 development cases are document-grounded: this is a coverage limitation,
 not a claim that numeric prompt tuning has been performed. Numeric safety fixtures
 remain separate from benchmark questions. Executable snapshot/chunk bindings,
 cohort integration and route approval remain blocking. M5.T2 is not closed.
+
+## Aggregate statistics and local executable checkpoint
+
+Independently computed counts and ratios contain numerical facts and omit
+source expression, sample rows and database arrangement. This distinguishes
+the proposed inputs from redistribution of the dataset itself. WIPO's
+[copyright guidance](https://www.wipo.int/en/web/copyright/faq-copyright)
+explains the distinction between protected expression and mathematical concepts.
+Its [database rights survey](https://www.wipo.int/edocs/mdocs/mdocs/en/db_im/db_im_2.html)
+also distinguishes factual data from protection for compilations and extraction
+in applicable regimes. Neither source establishes the applicable acquisition
+terms or provides a decision for this package. The official NEU page contains
+no express terms specific to independently derived statistics. Obtain a
+documented institutional determination or permission for the exact processing
+scope before requesting the owner's transfer approval.
+
+The approved deterministic cohort selector is implemented in snapshot capture
+and MCP scope validation. PostgreSQL captured and reopened a new snapshot on an
+analytical copy using the original batch and run identifiers. Independent
+SQLite counts matched both cohort denominators and the signed box delta.
+A local deterministic index included the cohort metric and comparison exports.
+Pinned MCP retrieval verified returned chunk digests. The agent projection
+accepted the canonical percentage-point claim and rejected a changed denominator.
+
+341 unit and focused PostgreSQL/MCP tests passed in 15.82 seconds. Ruff lint and
+diff checks passed. Evidence lives in cohort-executable.json, local-chunk-check.json
+and check-cohort.py under the local M5.T2 artifact directory. The first SQL copy
+attempt rolled back when it looked for artifact bytes outside the analytical
+requirements. The retry preserved digest values in the SQL copy without claiming
+artifact recovery.
+
+Benchmark-wide evidence bindings are incomplete. The executable check covers
+three cohort metrics and generic pinned retrieval. It does not establish all
+60 question-to-snapshot/chunk bindings or complete parity for provenance, class
+and quality cases. The local corpus uses a deterministic test embedder. The
+remote package remains pending rights clearance and explicit approval.
