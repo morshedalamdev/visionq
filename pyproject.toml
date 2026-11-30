@@ -42,6 +42,7 @@ train = [
 [tool.hatch.build.targets.wheel]
 packages = [
     "src/agent",
+    "src/benchmark",
     "src/analytics",
     "src/api",
     "src/mcp_server",
