@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import io
+import os
 from datetime import datetime
 from pathlib import Path
 from uuid import UUID, uuid4
@@ -556,6 +557,8 @@ def upload_image(
     dataset_version_id: str | None = Form(None),
     batch_id: str | None = Form(None),
 ):
+    if os.environ.get("VISIONQ_DISABLE_UPLOADS") == "1":
+        raise HTTPException(503, "Image uploads are disabled on this host; use the local inspection dashboard")
     root = artifact_root(request)
     original = Path(file.filename or "").name
     if not original or len(original) > 255 or file.content_type not in ALLOWED_MEDIA:

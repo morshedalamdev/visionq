@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, type InspectionRecord } from "../api/client";
+import { InspectionPresentation } from "./InspectionPresentation";
 import { ErrorState } from "../components/AsyncState";
 
 export function UploadInspection({ uploadId }: { uploadId: string }) {
@@ -9,6 +10,7 @@ export function UploadInspection({ uploadId }: { uploadId: string }) {
   const [rows, setRows] = useState<InspectionRecord[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
+  const [expanded, setExpanded] = useState(false);
   const [overlay, setOverlay] = useState("");
   useEffect(() => {
     let active = true;
@@ -19,7 +21,8 @@ export function UploadInspection({ uploadId }: { uploadId: string }) {
     return () => { active = false; };
   }, [uploadId]);
   useEffect(() => {
-    const row = rows.find(item => item.status === "succeeded");
+    const row = rows[0]?.status === "succeeded" ? rows[0] : undefined;
+    setOverlay("");
     if (!row) return;
     let active = true;
     let url = "";
@@ -44,13 +47,15 @@ export function UploadInspection({ uploadId }: { uploadId: string }) {
     {error ? <ErrorState error={error} /> : null}
     {available && <><label>Registered local YOLO11n model ID<input value={model} onChange={event => setModel(event.target.value)} /></label>
       <button disabled={busy || !model} onClick={execute}>{busy ? "Running local inspection…" : "Inspect image / retry failed inspection"}</button></>}
-    {rows.map(row => <div key={row.id}>
+    {rows.length > 1 && <button onClick={() => setExpanded(!expanded)}>{expanded ? "Show latest inspection" : `Show all ${rows.length} inspections`}</button>}
+    {(expanded ? rows : rows.slice(0, 1)).map(row => <div key={row.id}>
       <p>Inspection {row.id}: {row.status} · attempts {row.attempts}</p>
       <code>Checkpoint: {row.provenance.checkpoint_sha256}</code>
       {row.last_error && <p role="alert">{row.last_error}</p>}
       {row.result && <><p>{row.result.detection_count === 0 ? "Completed successfully: no detections above the configured threshold. This does not certify the image as defect-free." : `${row.result.detection_count} detections`}</p>
-      {row.result.detections.map((d, i) => <p key={i}>Class {d.cls} · confidence {d.conf.toFixed(3)} · box {d.box.join(", ")}</p>)}</>}
+      {row.result.detections.map((d, i) => <p key={i}>{["crazing", "inclusion", "patches", "pitted surface", "rolled-in scale", "scratches"][d.cls] ?? `Class ${d.cls}`} · confidence {d.conf.toFixed(3)} · box {d.box.map(value => value.toFixed(1)).join(", ")}</p>)}</>}
     </div>)}
-    {overlay && <img className="upload-preview" src={overlay} alt="Persisted local inspection overlay" />}
+    {rows[0]?.result && <InspectionPresentation uploadId={uploadId} row={rows[0]} />}
+    {overlay && <details><summary>Original persisted overlay (labels may overlap)</summary><img className="upload-preview" src={overlay} alt="Persisted local inspection overlay" /></details>}
   </div>;
 }

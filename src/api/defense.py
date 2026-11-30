@@ -1,5 +1,6 @@
 """Serve the private React build and the existing API from one loopback endpoint."""
 
+import os
 from pathlib import Path
 
 from starlette.applications import Starlette
@@ -9,7 +10,7 @@ from starlette.staticfiles import StaticFiles
 
 from api.main import app as api
 
-WEB = Path("/opt/visionq-defense/web")
+WEB = Path(os.environ.get("VISIONQ_WEB_ROOT", "/opt/visionq-defense/web"))
 
 
 async def dashboard(request):

@@ -180,3 +180,102 @@ The comparison regression verified 8 to 6 renders as −25%. All 13 React tests
 passed across six files. TypeScript and the production build passed, and a
 synthetic build-time token was absent from the generated distribution.
 These changes are local. The reviewed Azure release remains the defense baseline.
+
+
+## M6 operational acceptance and Azure application update — 30 November 2026
+
+Owner/System Designer visual acceptance correlated pixel-for-pixel with all six
+persisted overlays. Files 1/2/3/4/5/9.png contain 1/1/3/3/2/1 detections across
+all six classes, using checkpoint 34754401c0f2becaa5c3ed12ce9d1d2c082471f77dd0ad167bde26d0e9db23d0.
+See artifacts/m6-inspection-acceptance/screenshot-correlation.json. Combined with
+14 API/upload tests, actual process-kill/restart/retry, full research-table hashes
+and accepted UI evidence, the single-image operational workflow is accepted.
+This is software acceptance, not research accuracy. Existing disposable test
+records with missing temporary overlays remain distinguishable from accepted
+records; no frozen evidence was repaired or overwritten.
+
+History now defaults to the latest inspection with an expand control, class
+names and one-decimal box coordinates. All 15 frontend tests and production
+build passed. Persisted overlay labels are unchanged; overlap improvement remains
+open to avoid silently changing accepted overlay hashes.
+
+Azure investigation found crazing_5.jpg, 23,226 bytes, checksum
+efcdf6413c7265a1492cf9e9de37ae8b260061b60b06a0212dc9c9b840cb4ab2,
+created 17:53:13 China time November 30. Owner explicitly authorized deletion.
+One matching upload record was deleted and its staged bytes confirmed absent.
+No image was downloaded during investigation. Local evidence remains untouched.
+
+Application-only update deployed to the existing release mount. Prior release
+is preserved at /home/azureuser/visionq-m6-before-update/release; database.dump
+in that directory restored successfully into visionq_m6_update_rollback at
+0009_agent with two evidence records and four stages. Migration 0010 applied.
+Only API container recreated; model containers and tunnel left unchanged.
+VISIONQ_LOCAL_INSPECTION=0 and VISIONQ_DISABLE_UPLOADS=1 on Azure. Ready, saved
+answer reopening, unauthenticated denial and empty upload history passed.
+API guard rejects further uploads. Rollback uses the preserved source release
+with the same Compose overlays; additive 0010 remains backward compatible.
+Do not restore the pre-update database over newer answers without review.
+Browser post-deployment verification remains open: native Brave navigation timed
+out while selecting the VisionQ window. Broader review and label improvement
+remain open; M6 is not closed. No commit or push.
+
+
+## M6.T1 final closure audit — 30 November 2026
+
+This is the current closure decision; older task/status tables are historical.
+No new features added in this audit. M6.T1 remains awaiting only the requested
+post-deployment browser result; do not mark an unreported check passed. Once
+that check passes, M6.T1 is eligible for closure under the already approved
+hybrid recovery and deferred offline dual-model exceptions. M5 research
+acceptance is not implied by M6.T1 closure.
+
+| Original M6.T1 criterion | Evidence/status |
+|---|---|
+| Integrated deployed Compose stack and access isolation | Five Azure containers healthy; readiness, authenticated saved-answer retrieval and unauthenticated rejection passed on this audit |
+| Failure recovery/history persistence | Previously verified actual local API kill/retry/restart, saved answers, detector results and overlays; retained evidence unchanged |
+| Fresh hybrid recovery, counts/hashes and negative cases | Accepted cloud control plus independent USB recovery and supplement; catalog, detector and answer checks recorded in defense runbook |
+| Rollback | Prior release and database.dump present; prior isolated restore verified; current schema 0010_inspections |
+| Cloud operations/deallocation | Prior owner-verified deallocation on November 25; currently Standard_E4as_v4 running, intentionally left unchanged for the accepted demo; no new power action required |
+| Cost/backup/cleanup runbook | Existing Azure operations plan and restored backup evidence reconciled; current cost totals below. Final retention/package ledger belongs to M6.T4 |
+| Both models restart disconnected | Explicitly deferred until after defense; not passed |
+| Latest deployed browser behavior | Specific manual request pending after repeated native Brave window-selection timeouts |
+
+Final regression: 331 Python unit tests passed in 5.59s; 9 affected database/API
+integration tests passed in 6.91s; 15 frontend tests passed; TypeScript and
+production build passed; diff check passed. This is the relevant final regression,
+not a claim that every historical restore suite was rerun. The database integration
+uses the isolated local inspection database and real checkpoint where specified.
+Latest label presentation changes are locally built only and are optional;
+they are not a new M6.T1 deployment prerequisite.
+
+Azure Cost Management ActualCost MonthToDate query returned USD 14.694428
+(pre-tax): VM 11.973923714, Storage 2.0083574, Virtual Network
+0.712138888888889, Bandwidth 0.000007810592651367. Evidence:
+artifacts/m6-closure/cost.json. Reporting may lag. This supersedes the historical
+November 25 $3.48 observed total, not the credit expiry. Remaining student credit
+has not been independently queried; do not subtract this from stale credit and
+label the result a verified balance. Credit expiry remains owner-confirmed
+November 12, 2028; retention plan through November 13, 2027.
+
+Current Azure restrictions reverified: detector disabled, uploads disabled,
+empty upload history. Prior removed-image checksum absent from active artifact
+store. No forensic purge of unknown caches/WAL/snapshots is claimed. Rollback
+assets and verified recovery packages preserved.
+
+Outstanding v1.0 requirements: M1–M4 and M5.T1 closed; M5.T2–T3 locally complete
+under progression exception; M5.T4 real-data execution/grading/paired analysis
+and formal M5 acceptance await rights clearance and final execution-profile
+freeze. Synthetic experiments cannot satisfy that requirement. Offline serving
+requires an authorized capable host and pinned runtime/weights after defense.
+No new host, model, provisioning or data transfer is authorized by this audit.
+
+Next executable planned task is M6.T2 report assembly from accepted module notes
+and actual evidence. A complete report draft was not found in the reviewed docs
+inventory (the original proposal is not the final report). Methods, architecture,
+software verification and limitations can be written now. Final real-data LLM
+results are genuinely blocked by the M5 rights/execution gate; record pending
+results honestly. M6.T3 figure/citation/appendix/proofreading gate follows the
+draft. M6.T4 final slides/recording/reproduction package, final resource ledger,
+retention handoff and rehearsal remain. No task closure, thesis submission or
+supervisor approval is invented. Development through December 1, writing/demo
+preparation December 2, defense December 3 at 09:00 China time.

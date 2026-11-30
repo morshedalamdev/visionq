@@ -1,0 +1,26 @@
+import { fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
+import { api } from '../api/client';
+import { UploadInspection } from '../features/UploadInspection';
+afterEach(() => vi.restoreAllMocks());
+it('disables execution on an unavailable host', async () => {
+  vi.spyOn(api,'inspectionCapability').mockResolvedValue({available:false,reason:'Local detector execution is unavailable on this host.'});
+  vi.spyOn(api,'inspections').mockResolvedValue({items:[]});
+  render(<UploadInspection uploadId="test" />);
+  expect(await screen.findByText(/unavailable on this host/)).toBeVisible();
+  expect(screen.queryByRole('button')).toBeNull();
+});
+it('renders successful empty results independently from failed records', async () => {
+  vi.spyOn(api,'inspectionCapability').mockResolvedValue({available:true,reason:null});
+  vi.spyOn(api,'artifactUrl').mockResolvedValue('blob:test');
+  vi.spyOn(api,'inspections').mockResolvedValue({items:[
+    {id:'success',status:'succeeded',attempts:1,last_error:null,provenance:{checkpoint_sha256:'abc'},result:{detection_count:0,detections:[]}},
+    {id:'failed',status:'failed',attempts:1,last_error:'Execution failed',provenance:{checkpoint_sha256:'abc'},result:null},
+  ]});
+  render(<UploadInspection uploadId="test" />);
+  expect(await screen.findByText(/Completed successfully: no detections/)).toBeVisible();
+  fireEvent.click(screen.getByRole('button', {name: 'Show all 2 inspections'}));
+  expect(screen.getByText('Execution failed')).toBeVisible();
+  fireEvent.click(screen.getByText('Original persisted overlay (labels may overlap)'));
+  expect(await screen.findByAltText('Persisted local inspection overlay')).toBeVisible();
+});

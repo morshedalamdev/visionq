@@ -264,3 +264,56 @@ After the defense, follow the [twelve-month operation plan](../design/azure-and-
 Protect the LLM study, reliable image pipeline, MCP/RAG, local Docker operation and completed report. Cut cosmetic dashboard work, additional models, a second dataset, elaborate orchestration and extra training seeds first. Do not drop baselines, freeze discipline or honest failure reporting to add features. If hours available are materially below the estimate, reduce the question/tool vocabulary with the supervisor while retaining the core experiments; do not promise unchanged scope and deadline.
 
 Completion means all 22 task gates and required module checks have passing evidence, the final report and reproducibility package are ready, and the defense can run locally. Research limitations must be disclosed but do not waive required software checks. A reviewer passing these planning documents does not mark any implementation task complete. Supply precise updates to [TASK_LOG](../agent/TASK_LOG.md) and [PROJECT_STATE](../agent/PROJECT_STATE.md) for the user to apply after each task/session; direct edits require delegation.
+
+
+## Whole-project scope reconciliation — 30 November 2026
+
+Current owner decisions supersede the historical status tables above. Development
+continues through December 1, report/presentation/rehearsal on December 2,
+defense December 3 at 09:00 China time. No mandatory release freeze is imposed.
+
+| Scope | Current evidence and remaining work | Classification |
+|---|---|---|
+| M1 | Closed under revised acceptance; disconnected dual-model restart remains after defense | Explicitly deferred recovery, not new implementation |
+| M2 | Closed; released dataset and hybrid recovery accepted | Preserve frozen evidence |
+| M3 | Closed; detector, evaluation and traceable inference accepted | Preserve frozen evidence; operational images are not new research results |
+| M4 | Closed; analytics, RAG, MCP and dashboard integrated | New presentation enhancements are optional; unavailable evaluation values must not become invented accuracy |
+| M5.T1 | Closed; bounded agent and persisted evidence accepted | No reopening |
+| M5.T2–T3 | Locally complete under progression exception | Remote/research acceptance pending; preserve same-draft B1/B2/P methodology |
+| M5.T4 | Synthetic experiment/reporting infrastructure verified | Real-data rights clearance, frozen execution profile, actual arms, grading, paired analysis and formal research acceptance pending |
+| M6.T1 | Integration, hybrid recovery, rollback, access isolation and operational inspection accepted | Latest Azure browser check remains pending; resource/cost/deallocation evidence needs final ledger reconciliation, not a new deployment feature |
+| M6.T2 | Earlier module notes available; assembled thesis draft not established by reviewed repository records | Subsequent task: complete report, distinguish measured results and pending study; do not fabricate results |
+| M6.T3 | No final citation/figure/proofreading gate established | Subsequent task after draft: trace figures, reproducibility appendix, citation audit, review and disclosed unavailable feedback |
+| M6.T4 | Demo runbook and recovery evidence exist | Subsequent task: final slides, recording, reproducible package, resource/cost ledger, retention handoff and rehearsal; actual submission is separate |
+
+Do not keep T1 open for cosmetic enhancements or infer M5 acceptance from product
+functionality. Recommend T1 closure review after the latest deployed-browser
+check and operations-ledger evidence are reconciled, explicitly retaining the
+owner's offline-model exception. M6 and project closure still require subsequent
+deliverables and honest accounting of pending research.
+
+Presentation update (local only): original uploaded pixels plus SVG boxes use
+unchanged persisted coordinates; labels are outside the image. The immutable
+saved overlay remains available separately. Fixed older-success overlay being
+shown alongside a newer failed record. All 15 frontend tests and build passed.
+No detector, frozen overlay or model changes. Remaining usability limitations:
+manual registered-model UUID entry, synchronous single-image execution, fixture
+and temporary historical records in the disposable test database, and no batch
+upload workflow (outside accepted single-image scope). No general-agent or
+remote-detector expansion is authorized.
+
+Azure remediation recheck: zero matching upload records and no checksum-named
+files anywhere under current ARTIFACT_ROOT. Upload-disable=1, detector-enable=0.
+Three SQL dump paths were inventoried; SQL dumps do not contain staged image
+bytes. This check does not establish secure erasure of disk blocks, PostgreSQL
+WAL, browser caches, VM snapshots or unknown archives. No residual image copy
+was identified in the searched current artifact store; verified recovery assets
+were preserved. Do not claim a comprehensive forensic purge.
+
+Brave post-deployment retry again timed out selecting the application window.
+Manual check: refresh the authenticated Azure tab on 127.0.0.1:18100; verify
+sign-out control and corrected evidence-scope wording; navigate dataset quality,
+run history and analytics; reopen a saved answer and inspect its ID/citations;
+confirm upload history is empty. If testing upload rejection, use only a newly
+created synthetic image, never a restricted image. Expect disabled-host rejection.
+Do not sign out or stop the tunnel merely for this check. Record observed results.
