@@ -21,6 +21,15 @@ export function validateImageFile(file: File): string | null {
 }
 
 export function Upload() {
+  const [uploadAvailable, setUploadAvailable] = useState(false);
+  const [capabilityLoading, setCapabilityLoading] = useState(true);
+  useEffect(() => {
+    let active = true;
+    api.inspectionCapability().then(value => { if (active) setUploadAvailable(value.uploads_available === true); })
+      .catch(() => { if (active) setUploadAvailable(false); })
+      .finally(() => { if (active) setCapabilityLoading(false); });
+    return () => { active = false; };
+  }, []);
   const [datasetId, setDatasetId] = useState("");
   const [batchId, setBatchId] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -44,14 +53,14 @@ export function Upload() {
   }, [file]);
 
   const selectFile = (next: File | null) => {
-    if (!next) return;
+    if (!uploadAvailable || !next) return;
     const invalid = validateImageFile(next);
     setFileError(invalid ?? "");
     setFile(invalid ? null : next);
   };
 
   const submit = () => {
-    if (!file || submitting) return;
+    if (!uploadAvailable || !file || submitting) return;
     setSubmitting(true);
     setError(null);
     api.upload(file, datasetId || undefined, batchId || undefined)
@@ -65,10 +74,10 @@ export function Upload() {
 
   return (
     <section>
-      <header className="page-header"><div><span className="eyebrow">Controlled intake</span><h1>Image upload</h1><p>Uploads are validated, staged and persisted as requests. Explicit local inspection is separate from frozen research datasets.</p></div></header>
+      <header className="page-header"><div><span className="eyebrow">Controlled intake</span><h1>Image upload</h1><p>Uploads are validated, staged and persisted as requests. On-demand inspection is separate from frozen research datasets.</p></div></header>
       {error ? <ErrorState error={error} /> : null}
       <div className="two-column">
-        <div className="panel">
+        {uploadAvailable ? <div className="panel">
           <label className="file-drop">Select PNG or JPEG<input type="file" accept="image/png,image/jpeg" onChange={(event) => selectFile(event.target.files?.[0] ?? null)} /></label>
           {fileError ? <p className="field-error" role="alert">{fileError}</p> : null}
           {preview ? <img className="upload-preview" src={preview} alt="Selected upload preview" /> : null}
@@ -79,7 +88,7 @@ export function Upload() {
 
           <button disabled={!file || submitting} onClick={submit}>{submitting ? "Uploading…" : "Create upload request"}</button>
           {latest ? <div className="state-card"><strong>Request persisted</strong><span>{latest.id}</span><Badge value={latest.inference_state} /></div> : null}
-        </div>
+        </div> : <div className="panel" role="status">{capabilityLoading ? "Checking upload availability…" : "Image uploads are unavailable on this host. Use the local inspection dashboard on your Mac for image upload and detector execution."}</div>}
         <div className="panel">
           <h2>Upload requests</h2>
           <PageControls page={uploads} label="uploads" />

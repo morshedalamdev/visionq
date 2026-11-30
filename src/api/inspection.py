@@ -25,6 +25,10 @@ def capability():
     enabled = os.environ.get("VISIONQ_LOCAL_INSPECTION") == "1"
     return {
         "available": enabled,
+        "default_model_id": os.environ.get("VISIONQ_INSPECTION_MODEL_ID")
+        if enabled
+        else None,
+        "uploads_available": os.environ.get("VISIONQ_DISABLE_UPLOADS") != "1",
         "reason": None
         if enabled
         else "Local detector execution is unavailable on this host.",

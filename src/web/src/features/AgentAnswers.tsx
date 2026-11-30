@@ -10,7 +10,7 @@ export interface SavedAnswer {
 }
 
 export function AgentAnswers() {
-  const [questions, setQuestions] = useState<{ id: string; question: string }[]>([]);
+  const [questions, setQuestions] = useState<{ id: string; question: string; evidence_kind?: string }[]>([]);
   const [kind, setKind] = useState("");
   const [selected, setSelected] = useState("");
   const [history, setHistory] = useState<{ id: string; created_at: string; question?: string; status?: string }[]>([]);
@@ -39,7 +39,7 @@ export function AgentAnswers() {
   }
   return <section className="panel">
     <h2>Saved agent answers</h2>
-    <p>Development questions only. {kind || "Model route not configured."}</p>
+    <p>Question scope · {questions.find(q => q.id === selected)?.evidence_kind || kind || "Model route not configured."}</p>
     <label>Development question<select value={selected} onChange={(event) => setSelected(event.target.value)}>
       <option value="">Select a question</option>
       {questions.map((q) => <option key={q.id} value={q.id}>{q.question}</option>)}

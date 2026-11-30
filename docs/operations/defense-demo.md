@@ -1,5 +1,7 @@
 # Private defense demonstration
 
+**Current Azure deployment.** Use the [single-dashboard release and rollback runbook](full-azure-deployment.md). The hybrid instructions below document earlier recovery points.
+
 The existing VM serves React at its loopback port 8000. The API is available
 under /api, and the health endpoints remain reachable at /ready and /health.
 Open an SSH forward from the presentation machine.
@@ -279,3 +281,34 @@ draft. M6.T4 final slides/recording/reproduction package, final resource ledger,
 retention handoff and rehearsal remain. No task closure, thesis submission or
 supervisor approval is invented. Development through December 1, writing/demo
 preparation December 2, defense December 3 at 09:00 China time.
+
+
+## M6.T1 capability defect correction — 30 November 2026
+
+Owner withdrew full browser acceptance. M6.T1 remains OPEN/fix verification
+pending, superseding closure eligibility statements. Added uploads_available to
+authenticated inspection capability API. Frontend hides the entire upload form
+until explicit true capability; capability failure stays closed. File selection
+and submit handlers also guard availability. Backend upload enforcement remains
+independent. Local authorized workflow retains its enabled path.
+
+17 frontend tests passed, including disabled/failed capability no-controls and
+no-submit regressions; TypeScript/build passed. Six upload unit tests passed,
+including capability authentication and disabled backend rejection before image
+decode/storage. Existing local enabled-upload flow regression passed.
+Deployed application-only capability package with additional exact release copy
+at /home/azureuser/visionq-before-capability-20261130. No schema/model change.
+Azure API confirms uploads_available=false and available=false. New browser
+visual confirmation requested specifically for hidden upload form/guidance;
+not yet received. Existing auth, tunnel and rollback assets preserved.
+
+Agent investigation: nine saved Azure records read without generating answers.
+Five are answered with original/final stages; four are abstained with final
+failure 'agent request did not complete'. Screenshot incomplete answer
+62471aa4-aca0-4fc4-ab93-6a91c8f76e85 now has its final abstention persisted.
+Thus incomplete display was transient, not permanent data loss. Historical
+failure metadata does not distinguish timeout from other handled generation
+errors; root cause remains unresolved. Do not reinterpret these failures as
+successful answers or tune frozen research prompts. Continue diagnostics and
+verify refreshed history behavior before closing the identified agent concern.
+No commit or push.

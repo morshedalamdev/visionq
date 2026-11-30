@@ -18,7 +18,7 @@ from sqlalchemy import text
 
 from worker.db import database
 
-HEAD_REVISION = "0009_agent"
+HEAD_REVISION = "0010_inspections"
 
 
 @pytest.hookimpl(hookwrapper=True)

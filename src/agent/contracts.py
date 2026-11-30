@@ -72,7 +72,7 @@ class Bundle(Strict):
     snapshot_id: str
     snapshot_sha256: str
     evidence_kind: Literal[
-        "development-fixture", "application-only", "restricted-local"
+        "development-fixture", "application-only", "restricted-local", "azure-research"
     ]
     facts: list[Fact] = Field(max_length=24)
     passages: list[Passage] = Field(max_length=4)

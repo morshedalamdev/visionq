@@ -55,11 +55,39 @@ def register_evidence(
     verify_performance(
         performance, performance_sha, evaluation, evaluation_sha, export, export_sha
     )
+    return restore_sealed_evidence(
+        engine,
+        artifact_root,
+        model_id,
+        evaluation,
+        evaluation_sha,
+        performance,
+        performance_sha,
+    )
+
+
+def restore_sealed_evidence(
+    engine,
+    artifact_root,
+    model_id,
+    evaluation,
+    evaluation_sha,
+    performance,
+    performance_sha,
+):
+    """Restore portable artifacts by the two previously verified authoritative seals."""
     paths = [
         (Path(evaluation), "test-evaluation.json", evaluation_sha, "evaluation"),
         (Path(performance), "performance.json", performance_sha, "performance"),
     ]
-    documents = [json.loads((root / name).read_bytes()) for root, name, _, _ in paths]
+    documents = []
+    for root, name, digest, _ in paths:
+        raw = (root / name).read_bytes()
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise CatalogConflict("sealed manifest checksum mismatch")
+        documents.append(json.loads(raw))
+    if documents[1]["evaluation"]["sha256"] != evaluation_sha:
+        raise CatalogConflict("performance references a different evaluation")
     with writer(engine) as connection:
         with connection.begin():
             model = (

@@ -317,3 +317,8 @@ run history and analytics; reopen a saved answer and inspect its ID/citations;
 confirm upload history is empty. If testing upload rejection, use only a newly
 created synthetic image, never a restricted image. Expect disabled-host rejection.
 Do not sign out or stop the tunnel merely for this check. Record observed results.
+
+
+### November 30 superseding Azure migration decision
+
+The Project Manager authorized a private, single-dashboard Azure deployment including NEU-DET, trained detector and necessary derived artifacts. M6.T1 deployment engineering passed the revised gate on the existing VM. The original hybrid recovery remains a verified fallback and dual-model offline restart stays deferred until after the defense. See [Azure acceptance](../operations/full-azure-deployment.md). M1–M4 retain their recorded module closures. Formal M5 research acceptance awaits the benchmark-specific package and evaluation gates. M6.T2/T3 writing and presentation work remain scheduled separately. M6.T4 retains the final retention handoff and rehearsal.

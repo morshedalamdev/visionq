@@ -42,6 +42,12 @@ def configuration():
             "restricted-local",
         }:
             raise ValueError("invalid evidence kind")
+        for item in config["questions"].values():
+            if item.get("evidence_kind", config["evidence_kind"]) not in {
+                config["evidence_kind"],
+                "azure-research",
+            }:
+                raise ValueError("invalid question scope")
         return config
     except (OSError, ValueError, KeyError, TypeError):
         raise HTTPException(503, "agent configuration is invalid") from None
@@ -53,7 +59,11 @@ def questions():
     return {
         "evidence_kind": config["evidence_kind"],
         "questions": [
-            {"id": key, "question": value["question"]}
+            {
+                "id": key,
+                "question": value["question"],
+                "evidence_kind": value.get("evidence_kind", config["evidence_kind"]),
+            }
             for key, value in config["questions"].items()
         ],
     }
@@ -75,7 +85,10 @@ async def answer(body: AgentRequest, request: Request):
             AgentStore(request.app.state.engine),
         )
         return await runner.run(
-            snapshot, body.question_id, item["question"], config["evidence_kind"]
+            snapshot,
+            body.question_id,
+            item["question"],
+            item.get("evidence_kind", config["evidence_kind"]),
         )
     except (ValueError, RuntimeError, KeyError, SQLAlchemyError, TimeoutError):
         raise HTTPException(

@@ -53,7 +53,7 @@ it("allows optional batch scope, reports an API rejection, then refreshes staged
   vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview");
   vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
   serve((url, init) => {
-    if (url.pathname.endsWith("/capability")) return json({available: false, reason: "Local detector execution is unavailable on this host."});
+    if (url.pathname.endsWith("/capability")) return json({available: false, uploads_available: true, reason: "Local detector execution is unavailable on this host."});
     if (url.pathname.includes("/inspections/")) return json({items: []});
     if (url.pathname.endsWith("/datasets")) return page([dataset]);
     if (url.pathname.endsWith("/batches")) {
@@ -107,7 +107,7 @@ it("opens inspection directly, authenticates artifact fetches, and separates fai
 it("preserves each batch in a paired comparison and clears evidence when the primary changes", async () => {
   const second = { ...run, id: "second-run", batch_id: "two" };
   serve((url, init) => {
-    if (url.pathname.endsWith("/capability")) return json({available: false, reason: "Local detector execution is unavailable on this host."});
+    if (url.pathname.endsWith("/capability")) return json({available: false, uploads_available: true, reason: "Local detector execution is unavailable on this host."});
     if (url.pathname.includes("/inspections/")) return json({items: []});
     if (url.pathname.endsWith("/datasets")) return page([dataset]);
     if (url.pathname.endsWith("/runs")) return page(url.searchParams.has("batch_id") ? [run] : [run, second]);

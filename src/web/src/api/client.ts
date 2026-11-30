@@ -69,11 +69,11 @@ export type InspectionRecord = {
 };
 
 export const api = {
-  inspectionCapability: () => getJson<{available: boolean; reason: string | null}>("/app/inspections/capability"),
+  inspectionCapability: () => getJson<{available: boolean; uploads_available?: boolean; default_model_id?: string | null; reason: string | null}>("/app/inspections/capability"),
   inspections: (id: string) => getJson<{items: InspectionRecord[]}>(`/app/inspections/${encodeURIComponent(id)}`),
   inspect: (id: string, model: string) => request(`/app/inspections/${encodeURIComponent(id)}/${encodeURIComponent(model)}`, {method: "POST"}),
 
-  agentQuestions: () => getJson<{ evidence_kind: string; questions: {id: string; question: string}[] }>("/agent/questions"),
+  agentQuestions: () => getJson<{ evidence_kind: string; questions: {id: string; question: string; evidence_kind?: string}[] }>("/agent/questions"),
   agentHistory: () => getJson<{ items: {id: string; created_at: string}[] }>("/agent/answers"),
   savedAnswer: (id: string) => getJson<SavedAnswer>(`/agent/answers/${encodeURIComponent(id)}`),
   agentAnswer: (questionId: string) => request("/agent/answers", {

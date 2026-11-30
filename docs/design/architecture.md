@@ -298,3 +298,45 @@ is neither a research result nor full real upload-to-persistence acceptance.
 Failure/concurrency recovery coverage, dedicated inspection presentation tests,
 full real-model API acceptance, broader workflow review and rollback-backed Azure
 deployment remain outstanding. Existing research and recovery stores unchanged.
+
+
+## Complete Azure deployment authorization — 30 November 2026
+
+Project Manager explicitly confirmed NEU-DET image transfer permission and
+requested complete Azure deployment, including catalog, annotations, trained
+YOLO11n checkpoint, inference results and necessary derived artifacts. This
+supersedes prior local-only/application-only deployment restrictions for those
+assets on the existing private Azure VM. It does not authorize public dataset
+redistribution, paid infrastructure changes, secrets transfer or benchmark tuning.
+The existing AGPL-3.0 project/license route remains applicable to YOLO code and
+trained weights; preserve notices and corresponding-source availability. Official
+references: https://www.ultralytics.com/license and
+https://www.gnu.org/licenses/agpl-3.0.html. Dataset acquisition history remains
+as previously documented; owner-confirmed permission is not represented as a new
+publisher license document. Qwen Apache-2.0 and accepted Gemma terms remain.
+
+Existing VM: 4 vCPU, 32 GiB RAM, 101 GiB free disk at preflight; approximately
+10 GiB memory available, model containers together about 21.6 GiB. Separate CPU
+runtime built with torch 2.8.0, torchvision 0.23.0, ultralytics 8.4.216. Detector
+API capped at 2 GiB and two CPUs. No resize/new infrastructure.
+
+Migration exported the recovered copy read-only, not the frozen source DB.
+7,408 object hashes verified; 1,797 assets and annotation revisions, 4,182
+annotations, 252 image results and overlays, 553 detections. Additive import
+rejects conflicting primary identities and preserves existing agent stage hashes.
+Isolated Azure rehearsal passed. Before-import release/database backup retained
+at /home/azureuser/visionq-before-full-migration; restored into
+visionq_full_rehearsal before merging. Prior recovery packages unchanged.
+
+M6.T1 remains open for full migration acceptance. Existing application-only
+model transport policy is still enforced: real-data RAG/MCP/agent integration
+requires scoped policy/configuration verification. New data authorization removes
+the old transfer block; M5 still needs final execution profile/model/index pins,
+benchmark seal validation and development acceptance before held-out arms. Gold
+must stay out of retrieval/model input; same-draft B1/B2/P protocol unchanged.
+No held-out experiments executed in this migration step.
+
+
+### Verified single-dashboard deployment
+
+The active private release runs the complete application and all three models on Azure. The authenticated capability endpoint advertises uploads, detector availability and the default released YOLO11n model ID. Operational requests and inspection rows stay separate from frozen catalog inference. Source images, XML and the released subset retain independent inventories. The real-data agent binds each server-configured question to a snapshot, evidence kind and exact private request grants. One question accesses frozen counts through read-only MCP. The other uses an EmbeddingGemma index pinned to a document derived from the sealed performance manifest. Rollback, isolated recovery evidence and service measurements are in the [full Azure deployment record](../operations/full-azure-deployment.md).

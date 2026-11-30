@@ -5,7 +5,7 @@ import { ErrorState } from "../components/AsyncState";
 
 export function UploadInspection({ uploadId }: { uploadId: string }) {
   const [available, setAvailable] = useState(false);
-  const [reason, setReason] = useState("Checking local detector availability…");
+  const [reason, setReason] = useState("Checking detector availability…");
   const [model, setModel] = useState("");
   const [rows, setRows] = useState<InspectionRecord[]>([]);
   const [busy, setBusy] = useState(false);
@@ -15,7 +15,7 @@ export function UploadInspection({ uploadId }: { uploadId: string }) {
   useEffect(() => {
     let active = true;
     api.inspectionCapability().then(value => {
-      if (active) { setAvailable(value.available); setReason(value.reason ?? "Local detector available"); }
+      if (active) { setAvailable(value.available); setModel(value.default_model_id ?? ""); setReason(value.reason ?? "Detector available"); }
     }).catch(setError);
     api.inspections(uploadId).then(value => { if (active) setRows(value.items); }).catch(setError);
     return () => { active = false; };
@@ -45,8 +45,8 @@ export function UploadInspection({ uploadId }: { uploadId: string }) {
   return <div>
     <p>{reason}. Operational inspection is separate from research evaluation.</p>
     {error ? <ErrorState error={error} /> : null}
-    {available && <><label>Registered local YOLO11n model ID<input value={model} onChange={event => setModel(event.target.value)} /></label>
-      <button disabled={busy || !model} onClick={execute}>{busy ? "Running local inspection…" : "Inspect image / retry failed inspection"}</button></>}
+    {available && <><label>Registered YOLO11n model ID<input value={model} onChange={event => setModel(event.target.value)} /></label>
+      <button disabled={busy || !model} onClick={execute}>{busy ? "Running inspection…" : "Inspect image / retry failed inspection"}</button></>}
     {rows.length > 1 && <button onClick={() => setExpanded(!expanded)}>{expanded ? "Show latest inspection" : `Show all ${rows.length} inspections`}</button>}
     {(expanded ? rows : rows.slice(0, 1)).map(row => <div key={row.id}>
       <p>Inspection {row.id}: {row.status} · attempts {row.attempts}</p>
@@ -56,6 +56,6 @@ export function UploadInspection({ uploadId }: { uploadId: string }) {
       {row.result.detections.map((d, i) => <p key={i}>{["crazing", "inclusion", "patches", "pitted surface", "rolled-in scale", "scratches"][d.cls] ?? `Class ${d.cls}`} · confidence {d.conf.toFixed(3)} · box {d.box.map(value => value.toFixed(1)).join(", ")}</p>)}</>}
     </div>)}
     {rows[0]?.result && <InspectionPresentation uploadId={uploadId} row={rows[0]} />}
-    {overlay && <details><summary>Original persisted overlay (labels may overlap)</summary><img className="upload-preview" src={overlay} alt="Persisted local inspection overlay" /></details>}
+    {overlay && <details><summary>Original persisted overlay (labels may overlap)</summary><img className="upload-preview" src={overlay} alt="Persisted inspection overlay" /></details>}
   </div>;
 }

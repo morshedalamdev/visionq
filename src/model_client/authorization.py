@@ -41,7 +41,7 @@ class ModelPolicy(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
     format: Literal["visionq-model-policy-v1"]
-    scope: Literal["application-only"]
+    scope: Literal["application-only", "private-azure-research"]
     grants: list[RequestGrant] = Field(max_length=1000)
 
 

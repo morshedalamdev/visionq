@@ -149,7 +149,16 @@ async def collect(
                             metric_name=metric["metric_name"],
                             value=metric["value"],
                             unit=metric["unit"],
+                            # This operational route has one immutable primary scope.
+                            # Its full IDs and filters are bound by the saved snapshot
+                            # and tool trace. Keep the denominator visible to the model.
                             basis={
+                                "scope": "primary",
+                                "denominator_name": metric["denominator_name"],
+                                "denominator_value": metric["denominator_value"],
+                            }
+                            if evidence_kind == "azure-research"
+                            else {
                                 "scope": result["scope"],
                                 "coverage": result["coverage"],
                                 "definition_sha256": metric["definition_sha256"],

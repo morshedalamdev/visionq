@@ -193,3 +193,12 @@ Implementation continues through December 1. December 2 is for thesis,
 presentation, demo and rehearsal. Defense is December 3 at 09:00. Azure
 application deployment stays in M6.T1. Experiment configuration freezes before
 held-out evaluation independently of product release scheduling.
+
+
+## Private Azure deployment and study scope decision, November 30
+
+Private product deployment now includes the real catalog, detector and evidence. The operational count and citation answers have been verified on the deployed Qwen/EmbeddingGemma services. The four frozen local binding/package files passed SHA-256 verification. Local review matched all 60 scheduled question text hashes. The proposed study source inventory contains 17 documents and two corpus manifests. Five manual documents missing from the old review file list match the previously deployed manual bytes exactly.
+
+Automatic approval review rejected the proposed transfer and embedding of the held-out source corpus and creation of a persistent research database before benchmark-specific scope approval. The rejected command did not execute. Both candidate learned indexes, live development bindings, the B1/B2/P development gate, final execution-profile freeze and held-out grading remain pending. Gold and grader records stay on the Mac. The current experiment driver enforces synthetic scopes and still needs a separately validated release-bound execution path for measured research.
+
+A local review request records the proposed corpora and scheduled question hashes in `artifacts/m6-full-azure/research-approval-scope.json`, SHA-256 `e68be39ce20a2eecfe7fc80d6afd7eb4edcf7bd6c4fce7a45a42dc0f6906efe3`. The successful operational count question overlaps a gold fact in T03 and T46. The operational projection adjustment was isolated from the research projection. Preserve the original 48 items, disclose overlap, and predeclare a sensitivity analysis omitting those two items if accepted by the technical decision authority. Operational trials are excluded from arm scores.

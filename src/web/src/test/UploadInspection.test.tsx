@@ -11,7 +11,7 @@ it('disables execution on an unavailable host', async () => {
   expect(screen.queryByRole('button')).toBeNull();
 });
 it('renders successful empty results independently from failed records', async () => {
-  vi.spyOn(api,'inspectionCapability').mockResolvedValue({available:true,reason:null});
+  vi.spyOn(api,'inspectionCapability').mockResolvedValue({available:true,reason:null,default_model_id:"released-model"});
   vi.spyOn(api,'artifactUrl').mockResolvedValue('blob:test');
   vi.spyOn(api,'inspections').mockResolvedValue({items:[
     {id:'success',status:'succeeded',attempts:1,last_error:null,provenance:{checkpoint_sha256:'abc'},result:{detection_count:0,detections:[]}},
@@ -19,8 +19,9 @@ it('renders successful empty results independently from failed records', async (
   ]});
   render(<UploadInspection uploadId="test" />);
   expect(await screen.findByText(/Completed successfully: no detections/)).toBeVisible();
+  expect(screen.getByLabelText("Registered YOLO11n model ID")).toHaveValue("released-model");
   fireEvent.click(screen.getByRole('button', {name: 'Show all 2 inspections'}));
   expect(screen.getByText('Execution failed')).toBeVisible();
   fireEvent.click(screen.getByText('Original persisted overlay (labels may overlap)'));
-  expect(await screen.findByAltText('Persisted local inspection overlay')).toBeVisible();
+  expect(await screen.findByAltText('Persisted inspection overlay')).toBeVisible();
 });
