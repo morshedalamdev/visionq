@@ -4,48 +4,43 @@ import { AgentAnswers } from "../features/AgentAnswers";
 import { api } from "../api/client";
 vi.mock("../api/client", () => ({
   api: {
-    agentQuestions: vi
-      .fn()
-      .mockResolvedValue({
-        evidence_kind: "development-fixture",
-        questions: [],
-      }),
+    agentQuestions: vi.fn().mockResolvedValue({
+      evidence_kind: "development-fixture",
+      questions: [],
+    }),
     agentHistory: vi
       .fn()
       .mockResolvedValue({ items: [{ id: "saved", created_at: "today" }] }),
-    savedAnswer: vi
-      .fn()
-      .mockResolvedValue({
-        id: "saved",
-        evidence_sha256: "hash",
-        evidence: {
-          question: "Saved question",
-          bundle: { evidence_kind: "development-fixture" },
+    savedAnswer: vi.fn().mockResolvedValue({
+      id: "saved",
+      evidence_sha256: "hash",
+      evidence: {
+        question: "Saved question",
+        bundle: { evidence_kind: "development-fixture" },
+      },
+      stages: {
+        original: { draft: "unverified" },
+        final: {
+          status: "partial",
+          verification_status: "numeric checks passed; document support cited",
         },
-        stages: {
-          original: { draft: "unverified" },
-          final: {
-            status: "partial",
-            verification_status:
-              "numeric checks passed; document support cited",
-          },
-        },
-      }),
+      },
+    }),
     agentAnswer: vi.fn(),
   },
 }));
 it("reopens persisted answers without generation and labels the original", async () => {
-  render(<AgentAnswers />);
-  fireEvent.click(await screen.findByText("Reopen saved"));
+  render(<AgentAnswers historyOnly />);
+  fireEvent.click(await screen.findByText("Open saved answer"));
   expect(await screen.findByText("Saved question")).toBeInTheDocument();
   expect(
     screen.getByText("Original draft — unverified model output"),
   ).toBeInTheDocument();
-  expect(screen.getByText("partial")).toBeInTheDocument();
+  expect(screen.getByText("Partially supported answer")).toBeInTheDocument();
   expect(api.agentAnswer).not.toHaveBeenCalled();
 });
 
-it("keeps an abstention and retries history without generating another answer", async () => {
+it("explains abstention and resets the conversation without generating another answer", async () => {
   vi.mocked(api.agentQuestions).mockResolvedValueOnce({
     evidence_kind: "development-fixture",
     questions: [{ id: "scope", question: "What can be established?" }],
@@ -69,20 +64,16 @@ it("keeps an abstention and retries history without generating another answer", 
     },
   });
   render(<AgentAnswers />);
-  await screen.findByRole("option", { name: "What can be established?" });
-  fireEvent.change(screen.getByLabelText("Suggested question"), {
-    target: { value: "scope" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: /Generate answer/ }));
+  fireEvent.click(
+    await screen.findByRole("button", { name: "What can be established?" }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Send question" }));
   expect(
     await screen.findByText(
       "The available evidence did not support an answer.",
     ),
   ).toBeVisible();
-  expect(
-    await screen.findByText("History temporarily unavailable"),
-  ).toBeVisible();
-  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
-  expect(await screen.findByText("abstained")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "New conversation" }));
+  expect(screen.queryByText("Insufficient evidence")).toBeNull();
   expect(api.agentAnswer).toHaveBeenCalledTimes(1);
 });

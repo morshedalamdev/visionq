@@ -27,6 +27,7 @@ export function InspectionPresentation({
   row: InspectionRecord;
 }) {
   const [showBoxes, setShowBoxes] = useState(true);
+  const [saved, setSaved] = useState(false);
   const [source, setSource] = useState("");
   const [size, setSize] = useState<[number, number]>([1, 1]);
   const [error, setError] = useState<unknown>(null);
@@ -36,7 +37,11 @@ export function InspectionPresentation({
     setSource("");
     setError(null);
     api
-      .artifactUrl(`/app/uploads/${uploadId}/image`)
+      .artifactUrl(
+        saved
+          ? `/app/inspections/${uploadId}/overlay/${row.id}`
+          : `/app/uploads/${uploadId}/image`,
+      )
       .then((value) => {
         url = value;
         if (active) setSource(value);
@@ -49,77 +54,104 @@ export function InspectionPresentation({
       active = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [uploadId]);
+  }, [uploadId, saved, row.id]);
   if (!row.result) return null;
   return (
-    <figure>
-      <figcaption>Inspection image</figcaption>
-      <button aria-pressed={showBoxes} onClick={() => setShowBoxes(!showBoxes)}>
-        {showBoxes ? "Hide detection boxes" : "Show detection boxes"}
-      </button>
-      {error ? <ErrorState error={error} /> : null}
-      {source && (
-        <div style={{ position: "relative", width: "100%", lineHeight: 0 }}>
-          <img
-            src={source}
-            alt="Original inspection image"
-            style={{ width: "100%", display: "block" }}
-            onLoad={(event) =>
-              setSize([
-                event.currentTarget.naturalWidth,
-                event.currentTarget.naturalHeight,
-              ])
-            }
-          />
-          {showBoxes && (
-            <svg
-              role="img"
-              aria-label="Detection boxes in original image coordinates"
-              viewBox={`0 0 ${size[0]} ${size[1]}`}
+    <div className="result-grid">
+      <figure className="panel result-photo">
+        <figcaption>Inspection image</figcaption>
+        <button
+          disabled={saved}
+          aria-pressed={showBoxes}
+          onClick={() => setShowBoxes(!showBoxes)}
+        >
+          {showBoxes ? "Hide detection boxes" : "Show detection boxes"}
+        </button>
+        {error ? <ErrorState error={error} /> : null}
+        {source && (
+          <div style={{ position: "relative", width: "100%", lineHeight: 0 }}>
+            <img
+              src={source}
+              alt={
+                saved
+                  ? "Persisted inspection overlay"
+                  : "Original inspection image"
+              }
+              style={{ width: "100%", display: "block" }}
+              onLoad={(event) =>
+                setSize([
+                  event.currentTarget.naturalWidth,
+                  event.currentTarget.naturalHeight,
+                ])
+              }
+            />
+            {showBoxes && !saved && (
+              <svg
+                role="img"
+                aria-label="Detection boxes in original image coordinates"
+                viewBox={`0 0 ${size[0]} ${size[1]}`}
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                }}
+              >
+                {row.result.detections.map((d, i) => (
+                  <rect
+                    key={i}
+                    x={d.box[0]}
+                    y={d.box[1]}
+                    width={d.box[2] - d.box[0]}
+                    height={d.box[3] - d.box[1]}
+                    fill="none"
+                    stroke={colors[i % colors.length]}
+                    strokeWidth="2"
+                    vectorEffect="non-scaling-stroke"
+                  >
+                    <title>{`${i + 1}: ${names[d.cls]} ${d.conf.toFixed(3)}`}</title>
+                  </rect>
+                ))}
+              </svg>
+            )}
+          </div>
+        )}
+      </figure>
+      <section className="panel findings">
+        <p className="kicker">Inspection complete</p>
+        <h2>
+          {row.result.detection_count
+            ? "Potential defects"
+            : "No defects detected in this image."}
+        </h2>
+        <strong className="big-number">{row.result.detection_count}</strong>
+        <p>Detected regions</p>
+        <ol>
+          {row.result.detections.map((d, i) => (
+            <li
+              key={i}
               style={{
-                position: "absolute",
-                inset: 0,
-                width: "100%",
-                height: "100%",
+                borderLeft: `4px solid ${colors[i % colors.length]}`,
+                paddingLeft: 8,
               }}
             >
-              {row.result.detections.map((d, i) => (
-                <rect
-                  key={i}
-                  x={d.box[0]}
-                  y={d.box[1]}
-                  width={d.box[2] - d.box[0]}
-                  height={d.box[3] - d.box[1]}
-                  fill="none"
-                  stroke={colors[i % colors.length]}
-                  strokeWidth="2"
-                  vectorEffect="non-scaling-stroke"
-                >
-                  <title>{`${i + 1}: ${names[d.cls]} ${d.conf.toFixed(3)}`}</title>
-                </rect>
-              ))}
-            </svg>
-          )}
-        </div>
-      )}
-      <ol>
-        {row.result.detections.map((d, i) => (
-          <li
-            key={i}
-            style={{
-              borderLeft: `4px solid ${colors[i % colors.length]}`,
-              paddingLeft: 8,
-            }}
-          >
-            {names[d.cls]} · confidence {d.conf.toFixed(3)} · box{" "}
-            {d.box.map((v) => v.toFixed(1)).join(", ")}
-          </li>
-        ))}
-      </ol>
-      <p>
-        Labels are listed outside the image to avoid overlap. Saved predictions
-        and overlays are unchanged.
-      </p>
-    </figure>
+              <strong>{names[d.cls] ?? "Unknown category"}</strong>
+              <span>{(d.conf * 100).toFixed(1)}% confidence</span>
+            </li>
+          ))}
+        </ol>
+        <p>
+          Review the marked areas before making a quality decision. A model
+          prediction cannot guarantee material integrity.
+        </p>
+        <details>
+          <summary>Technical details</summary>
+          <button onClick={() => setSaved(!saved)}>
+            {saved ? "Return to image" : "View archived overlay"}
+          </button>
+          <pre>{JSON.stringify(row, null, 2)}</pre>
+        </details>
+      </section>
+    </div>
   );
 }

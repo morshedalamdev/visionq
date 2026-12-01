@@ -36,7 +36,9 @@ async function main() {
       page.on("response", (r) => {
         if (r.status() >= 400) httpErrors.push(r.status());
       });
-      const { state, respond, question } = fixture(dist);
+      const { state, respond, question } = fixture(dist, {
+        exerciseFailures: true,
+      });
       let assetDir = dist;
       await context.route("**/*", async (route) => {
         const u = new URL(route.request().url());
@@ -113,7 +115,7 @@ async function main() {
         await shot("before-entry");
         await page.getByLabel("Operator token").fill("visitor-fixture");
         await button("Open dashboard").click();
-        await see(page.getByText("Frozen splits"));
+        await see(page.getByText("Image groups"));
         await shot("before-dashboard");
         await page.evaluate(() => sessionStorage.clear());
         assetDir = dist;
@@ -153,7 +155,7 @@ async function main() {
         "Overview",
       );
       await link("Upload image").click();
-      await see(page.getByText("No upload requests yet."));
+      await see(page.getByLabel("Select PNG or JPEG"));
       await shot("inspection");
       const input = page.getByLabel("Select PNG or JPEG");
       await input.setInputFiles({
@@ -189,12 +191,11 @@ async function main() {
         .locator(".file-drop")
         .dispatchEvent("drop", { dataTransfer: transfer });
       await see(page.getByAltText("Selected upload preview"));
-      await button("Create upload request").click();
-      await see(page.getByText("Request persisted"));
-      await button("Inspect image / retry").click();
-      await see(page.getByText("Fixture detector timed out"));
+
+      await button("Inspect image").click();
+      await see(page.getByText("Inspection could not finish. Try again."));
       await shot("failed-inspection");
-      await button("Inspect image / retry").click();
+      await button("Inspect image").click();
       await see(
         page.getByLabel("Detection boxes in original image coordinates"),
       );
@@ -207,24 +208,30 @@ async function main() {
       );
       await button("Show detection boxes").click();
       await shot("result");
-      await button("Inspect image / retry").click();
-      await see(page.getByText(/Completed successfully: no detections/));
+      await button("Inspect another image").click();
+      await page
+        .locator(".file-drop")
+        .dispatchEvent("drop", { dataTransfer: transfer });
+      await button("Inspect image").click();
+      await see(page.getByText(/No defects detected in this image/));
       await shot("zero-detections");
       await link("AI Assistant").click();
       await see(page.getByText("What would you like to explore?"));
       await shot("assistant");
-      await page.getByLabel("Suggested question").selectOption("study");
-      await button("Generate answer ↑").click();
+      await button(question).click();
+      await button("Send question").click();
       await see(page.getByText("Retrieving the answer and its evidence…"));
       await see(page.getByText(/Source: Fixture inspection guide/));
-      await page.getByText("Verification details", { exact: true }).click();
+      assert.equal(await page.locator("pre:visible").count(), 0);
       await shot("verified-partial");
       await link("History").click();
+      await link("Inspection groups").click();
       await see(button("Reopen inspection"));
       await shot("history");
       await page.getByLabel("Search this page").fill("unmatched");
       await see(page.getByText("No records match this search."));
       await page.getByLabel("Search this page").fill("");
+      await page.getByText("Filter inspection groups", { exact: true }).click();
       await page
         .getByRole("combobox", { name: /^Status/ })
         .selectOption("failed");
@@ -234,22 +241,25 @@ async function main() {
       await see(page.getByLabel("Image with 3 persisted detections"));
       await shot("stored-run");
       await link("History").click();
-      await link("Uploaded images").click();
-      await see(page.getByText(/Completed successfully: no detections/));
+      await see(page.getByText("0 potential defects"));
+      await shot("image-library");
+      await button("surface-sample.png").click();
+      await see(page.getByText(/No defects detected in this image/));
       await shot("uploaded-history");
       await link("Saved answers").click();
+      await shot("answer-library");
       await button(question).click();
       await see(page.getByText(/Source: Fixture inspection guide/));
       await shot("saved-answer");
       await link("Analytics").click();
-      await see(button("Capture snapshot"));
-      await button("Capture snapshot").click();
+      await see(button("View analytics"));
+      await button("View analytics").click();
       await see(page.getByText("Fixture snapshot unavailable"));
-      await button("Capture snapshot").click();
+      await button("View analytics").click();
       await see(page.getByText("Processing coverage"));
       await shot("analytics");
       await link("Dataset quality").click();
-      await see(page.getByText("Frozen splits"));
+      await see(page.getByText("Image groups"));
       await shot("quality");
       await button("Sign out").click();
       await see(link("Open dashboard"));
@@ -258,7 +268,7 @@ async function main() {
       assert.equal(await page.locator("nav [aria-current]").count(), 0);
       assert.deepEqual(state.unexpected, []);
       assert.deepEqual(badNetwork, []);
-      assert.deepEqual(httpErrors, [401, 503]);
+      assert.deepEqual(httpErrors, [401, 503, 503]);
       const unexpected = errors.filter(
         (s) =>
           !/^Failed to load resource: the server responded with a status of (401|503)\b/.test(

@@ -150,7 +150,7 @@ export const api = {
       (response) => response.json() as Promise<UploadRequest>,
     );
   },
-  uploads: (offset = 0) => getJson<ApiList<UploadRequest>>(`/app/uploads?limit=100&offset=${offset}`),
+  uploads: (offset = 0, limit = 100) => getJson<ApiList<UploadRequest>>(`/app/uploads?limit=${limit}&offset=${offset}`),
   artifactUrl: async (url: string) => {
     const response = await request(url);
     return URL.createObjectURL(await response.blob());

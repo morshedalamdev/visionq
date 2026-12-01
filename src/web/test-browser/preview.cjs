@@ -24,7 +24,14 @@ const server = http.createServer(async (req, res) => {
     }
     const url = new URL(req.url, origin);
     const send = async ({ json, status = 200, path: file }) => {
-      const body = file ? await fs.readFile(file) : JSON.stringify(json);
+      let body = file ? await fs.readFile(file) : JSON.stringify(json);
+      if (file?.endsWith("index.html"))
+        body = body
+          .toString()
+          .replace(
+            "<body>",
+            '<body><aside style="text-align:center;background:#fff2d5;color:#513500;padding:6px">Local demo · Inspection results replay a sample steel image.</aside>',
+          );
       res
         .writeHead(status, {
           "Content-Type": file

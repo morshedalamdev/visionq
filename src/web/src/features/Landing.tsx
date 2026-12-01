@@ -125,7 +125,7 @@ export function Landing() {
               predictions and their supporting evidence into one workspace.
             </p>
             <p>
-              A Tech Infiny project.{" "}
+              A open source project{" "}
               <a href="https://github.com/morshedalamdev/visionq">
                 Project repository ↗
               </a>
@@ -144,9 +144,9 @@ export function Landing() {
       <footer className="public-footer">
         <Brand />
         <p>
-          VisionQ is an open-project initiative by Tech Infiny for surface
-          defect detection, inspection analytics and AI-assisted exploration of
-          inspection evidence.
+          VisionQ is an open-source initiative for surface defect detection,
+          inspection analytics and AI-assisted exploration of inspection
+          evidence.
         </p>
       </footer>
     </div>

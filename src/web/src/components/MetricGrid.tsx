@@ -11,14 +11,14 @@ export function displayMetric(metric: Metric): string {
 }
 
 const labels: Record<string, string> = {
-  batch_image_count: "Batch images",
+  batch_image_count: "Images in group",
   processed_image_count: "Processed",
   failed_image_count: "Failed",
   pending_image_count: "Pending",
   running_image_count: "Running",
-  predicted_box_count: "Predicted boxes",
+  predicted_box_count: "Potential defect regions",
   images_with_prediction: "Images with predictions",
-  prediction_image_ratio: "Prediction/image ratio",
+  prediction_image_ratio: "Images with findings",
   boxes_per_processed_image: "Boxes / processed image",
   processing_coverage: "Processing coverage",
   quarantined_image_count: "Quarantined images",
@@ -45,9 +45,9 @@ export function MetricGrid({ metrics }: { metrics: Metric[] }) {
           <span>
             {metric.denominator_name
               ? `${labels[metric.denominator_name] ?? metric.denominator_name}: ${metric.denominator_value}`
-              : metric.unit}
+              : ""}
           </span>
-          <em>{metric.evidence_status}</em>
+
           {metric.reason ? <p>{metric.reason}</p> : null}
         </article>
       ))}

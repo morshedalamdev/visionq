@@ -130,14 +130,14 @@ const list = (items) => ({
   items,
   page: { limit: 100, offset: 0, has_more: false },
 });
-function fixture(dist) {
+function fixture(dist, { exerciseFailures = false } = {}) {
   const state = {
     calls: 0,
     unexpected: [],
     uploads: [],
     records: [],
     saved: [],
-    failCapture: true,
+    failCapture: exerciseFailures,
     attempt: 0,
   };
   async function respond(route) {
@@ -191,11 +191,12 @@ function fixture(dist) {
       return json({ items: state.records });
     if (p === "/app/inspections/" + uploadId + "/" + modelId && post) {
       state.attempt++;
-      const failed = state.attempt === 1,
-        zero = state.attempt === 3;
+      const failed = exerciseFailures && state.attempt === 1,
+        zero = exerciseFailures && state.attempt === 3;
       state.records = [
         {
           id: inspectionId,
+          model_id: modelId,
           status: failed ? "failed" : "succeeded",
           attempts: state.attempt,
           last_error: failed ? "Fixture detector timed out" : null,
@@ -210,7 +211,9 @@ function fixture(dist) {
               },
         },
       ];
-      return json(state.records[0]);
+      return failed
+        ? json({ detail: "Inspection could not finish. Try again." }, 503)
+        : json({ items: state.records });
     }
     if (
       p.startsWith("/app/inspections/" + uploadId + "/overlay/") &&

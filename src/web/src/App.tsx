@@ -44,13 +44,6 @@ export default function App({
       {view === "overview" && <Overview />}
       {view === "inspection" && (
         <>
-          <Sections
-            active={section === "run" ? "inspection/run" : "inspection"}
-            items={[
-              ["inspection", "Upload & inspect"],
-              ["inspection/run", "Stored run"],
-            ]}
-          />
           {section === "run" ? (
             <Inspection key={id} initialRunId={id} />
           ) : (
@@ -75,12 +68,12 @@ export default function App({
           <Sections
             active={section ? "history/" + section : "history"}
             items={[
-              ["history", "Inspection runs"],
-              ["history/uploads", "Uploaded images"],
+              ["history", "Uploaded images"],
+              ["history/runs", "Inspection groups"],
               ["history/answers", "Saved answers"],
             ]}
           />
-          {section === "uploads" ? (
+          {!section || section === "uploads" ? (
             <UploadHistory />
           ) : section === "answers" ? (
             <>

@@ -45,7 +45,8 @@ export function Datasets() {
           <span className="eyebrow">Catalog</span>
           <h1>Dataset quality</h1>
           <p>
-            Persisted release identity, split membership and quality evidence.
+            Review checks on the frozen research images. Operator uploads are
+            kept separately.
           </p>
         </div>
       </header>
@@ -60,97 +61,105 @@ export function Datasets() {
       {!datasets.loading && !datasets.error && !datasets.items.length ? (
         <EmptyState>No dataset versions are persisted yet.</EmptyState>
       ) : null}
-      <div className="two-column">
-        <div className="panel">
-          <h2>Dataset versions</h2>
-          <div className="select-list">
-            {datasets.items.map((dataset) => (
-              <button
-                key={dataset.id}
-                className={
-                  selected?.dataset.id === dataset.id ? "selected" : ""
-                }
-                onClick={() => setSelection(dataset.id)}
-              >
-                <span>
-                  <strong>
-                    {dataset.dataset_name} v{dataset.version}
-                  </strong>
-                  <small>
-                    {dataset.asset_count} assets · {dataset.batch_count} batches
-                  </small>
-                </span>
-                <Badge value={dataset.evidence_kind} />
-              </button>
-            ))}
-          </div>
-        </div>
-        {selected && selected.dataset.id === id ? (
-          <div className="panel">
-            <div className="panel-heading">
-              <div>
-                <h2>
-                  {selected.dataset.dataset_name} v{selected.dataset.version}
-                </h2>
-                <code>{selected.dataset.release_manifest_sha256}</code>
-              </div>
-              <Badge value={selected.dataset.evidence_kind} />
-            </div>
-            <div className="stats-row">
-              <div>
-                <strong>{selected.dataset.asset_count}</strong>
-                <span>Assets</span>
-              </div>
-              <div>
-                <strong>{selected.dataset.error_quality_issue_count}</strong>
-                <span>Errors</span>
-              </div>
-              <div>
-                <strong>{selected.dataset.warning_quality_issue_count}</strong>
-                <span>Warnings</span>
-              </div>
-            </div>
-            <h3>Frozen splits</h3>
-            <div className="bar-list">
-              {Object.entries(selected.splits).map(([split, count]) => (
-                <div key={split}>
-                  <span>{split}</span>
-                  <strong>{count}</strong>
-                  <progress
-                    aria-label={split}
-                    value={count}
-                    max={Math.max(1, ...Object.values(selected.splits))}
-                  />
-                </div>
+      <div className="quality-work">
+        {datasets.items.length > 0 && (
+          <label>
+            Research image collection
+            <select value={id} onChange={(e) => setSelection(e.target.value)}>
+              {datasets.items.map((d) => (
+                <option value={d.id} key={d.id}>
+                  {d.dataset_name} · Release {d.version}
+                </option>
               ))}
-              {!Object.keys(selected.splits).length ? (
-                <p>Split membership unavailable.</p>
-              ) : null}
+            </select>
+          </label>
+        )}
+        {selected && selected.dataset.id === id ? (
+          <>
+            <div className="panel">
+              <div className="panel-heading">
+                <div>
+                  <h2>
+                    {selected.dataset.dataset_name} v{selected.dataset.version}
+                  </h2>
+                  <details>
+                    <summary>Release identity</summary>
+                    <code>{selected.dataset.release_manifest_sha256}</code>
+                  </details>
+                </div>
+                <Badge value={selected.dataset.evidence_kind} />
+              </div>
+              <div className="stats-row">
+                <div>
+                  <strong>{selected.dataset.asset_count}</strong>
+                  <span>Research images</span>
+                </div>
+                <div>
+                  <strong>{selected.dataset.error_quality_issue_count}</strong>
+                  <span>Errors</span>
+                </div>
+                <div>
+                  <strong>
+                    {selected.dataset.warning_quality_issue_count}
+                  </strong>
+                  <span>Warnings</span>
+                </div>
+              </div>
             </div>
-            <h3>Quality by rule</h3>
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Rule</th>
-                    <th>Severity</th>
-                    <th>Findings</th>
-                    <th>Assets</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {selected.quality_by_rule.map((row) => (
-                    <tr key={`${row.rule_id}-${row.severity}`}>
-                      <td>{row.rule_id}</td>
-                      <td>{row.severity}</td>
-                      <td>{row.count}</td>
-                      <td>{row.asset_count}</td>
-                    </tr>
+            <div className="quality-columns">
+              <section className="panel">
+                <h3>Image groups</h3>
+                <p>
+                  How this collection is divided for training and evaluation.
+                </p>
+                <div className="bar-list">
+                  {Object.entries(selected.splits).map(([split, count]) => (
+                    <div key={split}>
+                      <span>{split}</span>
+                      <strong>{count}</strong>
+                      <progress
+                        aria-label={split}
+                        value={count}
+                        max={Math.max(1, ...Object.values(selected.splits))}
+                      />
+                    </div>
                   ))}
-                </tbody>
-              </table>
+                  {!Object.keys(selected.splits).length ? (
+                    <p>Split membership unavailable.</p>
+                  ) : null}
+                </div>
+              </section>
+              <section className="panel">
+                <h3>Quality checks</h3>
+                <p>
+                  Errors flag problems with a record. Warnings identify images
+                  that need review. One image can have several findings.
+                </p>
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Rule</th>
+                        <th>Severity</th>
+                        <th>Findings</th>
+                        <th>Affected images</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {selected.quality_by_rule.map((row) => (
+                        <tr key={`${row.rule_id}-${row.severity}`}>
+                          <td>{row.rule_id.replaceAll("_", " ")}</td>
+                          <td>{row.severity}</td>
+                          <td>{row.count}</td>
+                          <td>{row.asset_count}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
             </div>
-          </div>
+          </>
         ) : null}
       </div>
     </section>

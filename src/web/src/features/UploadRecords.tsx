@@ -1,13 +1,44 @@
-import { useState } from "react";
-import { api } from "../api/client";
+import { useEffect, useState } from "react";
+import { api, type InspectionRecord } from "../api/client";
 import type { UploadRequest } from "../api/types";
 import { usePage } from "../api/usePage";
 import { PageControls } from "../components/PageControls";
 import { Badge } from "../components/AsyncState";
 import { UploadInspection } from "./UploadInspection";
 
+// Fetch details only for the visible ten-image page.
+const loadImages = (offset: number) => api.uploads(offset, 10);
+function ImageOutcome({ id }: { id: string }) {
+  const [row, setRow] = useState<InspectionRecord | null>();
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api
+      .inspections(id)
+      .then((r) => {
+        if (active) setRow(r.items[0] ?? null);
+      })
+      .catch(() => {
+        if (active) setFailed(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id]);
+  if (failed) return <span>Result unavailable</span>;
+  if (row === undefined) return <span>Loading…</span>;
+  if (!row) return <span>Awaiting inspection</span>;
+  return (
+    <>
+      <Badge value={row.status} />
+      {row.result && (
+        <small>{row.result.detection_count} potential defects</small>
+      )}
+    </>
+  );
+}
 export function UploadHistory() {
-  const uploads = usePage(api.uploads);
+  const uploads = usePage(loadImages);
   return (
     <section>
       <header className="page-header">
@@ -24,21 +55,26 @@ export function UploadHistory() {
 
 export function UploadRecords({
   uploads,
-  preferredId,
 }: {
   uploads: ReturnType<typeof usePage<UploadRequest>>;
-  preferredId?: string;
 }) {
   const [choice, setChoice] = useState("");
   const [query, setQuery] = useState("");
   const visible = uploads.items.filter((item) =>
     item.original_filename.toLowerCase().includes(query.toLowerCase().trim()),
   );
-  const selected =
-    visible.find((item) => item.id === (choice || preferredId)) ?? visible[0];
+  const selected = uploads.items.find((item) => item.id === choice);
+  if (selected)
+    return (
+      <div>
+        <button onClick={() => setChoice("")}>← Back to images</button>
+        <h2>{selected.original_filename}</h2>
+        <UploadInspection key={selected.id} uploadId={selected.id} />
+      </div>
+    );
   return (
     <div className="panel">
-      <h2>Image records</h2>
+      <h2>Image library</h2>
       <PageControls page={uploads} label="uploads" />
       {!uploads.loading && !uploads.error && !uploads.items.length && (
         <p>No upload requests yet.</p>
@@ -59,26 +95,23 @@ export function UploadRecords({
               <thead>
                 <tr>
                   <th>Image</th>
-                  <th>Status</th>
+                  <th>Inspection result</th>
                   <th>Uploaded</th>
                 </tr>
               </thead>
               <tbody>
                 {visible.map((item) => (
-                  <tr
-                    key={item.id}
-                    className={selected?.id === item.id ? "selected-row" : ""}
-                  >
+                  <tr key={item.id}>
                     <td>
-                      <button
-                        aria-pressed={selected?.id === item.id}
-                        onClick={() => setChoice(item.id)}
-                      >
+                      <button onClick={() => setChoice(item.id)}>
                         {item.original_filename}
                       </button>
+                      <small>
+                        {item.width} × {item.height} pixels
+                      </small>
                     </td>
                     <td>
-                      <Badge value={item.status} />
+                      <ImageOutcome id={item.id} />
                     </td>
                     <td>{new Date(item.created_at).toLocaleDateString()}</td>
                   </tr>
@@ -88,21 +121,6 @@ export function UploadRecords({
           </div>
           {!visible.length && <p>No matching images on this page.</p>}
         </>
-      )}
-      {selected && (
-        <article className="upload-detail">
-          <h3>Image details</h3>
-          <p>
-            {selected.width} × {selected.height} pixels ·{" "}
-            {(selected.byte_count / 1024).toFixed(1)} KiB
-          </p>
-          <details>
-            <summary>File identity and intake status</summary>
-            <code>{selected.content_sha256}</code>{" "}
-            <Badge value={selected.inference_state} />
-          </details>
-          <UploadInspection key={selected.id} uploadId={selected.id} />
-        </article>
       )}
     </div>
   );

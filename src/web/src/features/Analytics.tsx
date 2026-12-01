@@ -1,3 +1,4 @@
+import { DefectDistribution } from "../components/DefectDistribution";
 import { useCallback, useState } from "react";
 import { api } from "../api/client";
 import type { Comparison, ContextSnapshot, InferenceRun } from "../api/types";
@@ -30,14 +31,14 @@ export function Analytics() {
     datasets.items.find((item) => item.id === choice)?.id ??
     datasets.items[0]?.id;
   return (
-    <section>
+    <section className="analytics-work">
       <header className="page-header">
         <div>
           <span className="eyebrow">Run performance</span>
           <h1>Analytics</h1>
           <p>
-            Choose a dataset and run to capture a repeatable snapshot. Add a
-            second run to compare results.
+            See how many images were inspected, where processing failed and how
+            results compare.
           </p>
         </div>
       </header>
@@ -77,14 +78,15 @@ function RunScopes({ datasetId }: { datasetId: string }) {
   return (
     <>
       <label>
-        Primary / left run
+        Inspection group
         <select
           value={primary?.id ?? ""}
           onChange={(event) => setChoice(event.target.value)}
         >
           {runs.items.map((run) => (
             <option key={run.id} value={run.id}>
-              {run.id.slice(0, 8)} · {run.architecture} · {run.status}
+              {run.expected_items} images ·{" "}
+              {new Date(run.created_at).toLocaleString()} · {run.status}
             </option>
           ))}
         </select>
@@ -118,7 +120,7 @@ function ComparisonScope(scope: Scope) {
   return (
     <>
       <label>
-        Optional right run
+        Compare with
         <select
           value={right?.id ?? ""}
           onChange={(event) =>
@@ -133,7 +135,8 @@ function ComparisonScope(scope: Scope) {
             .filter((run) => run.id !== left.id)
             .map((run) => (
               <option key={run.id} value={run.id}>
-                {run.id.slice(0, 8)} · {run.architecture} · {run.status}
+                {run.expected_items} images ·{" "}
+                {new Date(run.created_at).toLocaleString()} · {run.status}
               </option>
             ))}
         </select>
@@ -175,15 +178,45 @@ function Snapshot({
       .finally(() => setLoading(false));
   };
 
+  const outcomes = [
+    ["Completed", left.succeeded_items],
+    ["Failed", left.failed_items],
+    ["Waiting", left.pending_items],
+    ["Processing", left.running_items],
+  ] as const;
   const scoped = snapshot?.payload.scope_set ?? [];
 
   return (
     <>
+      <section className="panel processing">
+        <div>
+          <p className="kicker">Selected inspection group</p>
+          <h2>Image processing</h2>
+          <strong className="big-number">{left.expected_items}</strong>
+          <small>Images in this group</small>
+        </div>
+        <div>
+          {outcomes.map(([label, count]) => (
+            <div className="bar" key={label}>
+              <span>{label}</span>
+              <strong>{count ?? "Unavailable"}</strong>
+              {typeof count === "number" && (
+                <progress
+                  aria-label={label}
+                  value={count}
+                  max={Math.max(1, left.expected_items)}
+                />
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+      <DefectDistribution runId={left.id} />
       <button className="action" onClick={capture} disabled={loading}>
-        Capture snapshot
+        {right ? "Compare results" : "View analytics"}
       </button>
       {loading ? (
-        <LoadingState label="Capturing repeatable-read evidence" />
+        <LoadingState label="Preparing inspection statistics" />
       ) : null}
       {error ? <ErrorState error={error} /> : null}
       {snapshot ? (
@@ -199,13 +232,20 @@ function Snapshot({
           {scoped.map((scope) => (
             <div className="panel" key={scope.role}>
               <div className="panel-heading">
-                <h2>{scope.role}</h2>
+                <h2>
+                  {scope.role === "right"
+                    ? "Comparison group"
+                    : "Inspection summary"}
+                </h2>
                 <Badge
                   value={String(scope.evidence.coverage.evidence_status)}
                 />
               </div>
               <MetricGrid metrics={scope.evidence.metrics} />
-              <ResearchMetrics evidence={scope.evidence.evaluation_links} />
+              <details>
+                <summary>Model evaluation performance</summary>
+                <ResearchMetrics evidence={scope.evidence.evaluation_links} />
+              </details>
             </div>
           ))}
           {comparisons.length ? (

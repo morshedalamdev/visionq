@@ -8,8 +8,8 @@ Local review on 1 December 2026. Branch `ui-v2` starts at committed main `78c412
 |---|---|---|
 | Public entry | Operator-token form was the first screen | Public product introduction, illustrative inspection preview, detector evaluation, workflow, project information and footer. Protected data loads only after the dashboard entry. |
 | Overview | Dataset quality opened in a dark sidebar shell | Five top-level destinations, a release KPI, inspection entry, class distribution, recent runs and assistant entry. Counts come from the selected release and displayed image-results page. |
-| Inspection | Upload and stored overlays occupied separate destinations | Drop or select a file, preview it, create an upload and execute detection. Reopen an image, toggle its display boxes, inspect confidence and coordinates, and expand the persisted overlay. |
-| AI Assistant | Development form, raw evidence and example output shared the page | Supported-question composer, user question and supported answer, partial and abstained states, citations, saved history and expandable verification, drafts and tool traces. The sample evidence has its own disclosure. |
+| Inspection | Upload and stored overlays occupied separate destinations | Drop or select a file, preview it, press **Inspect image** once and see the returned findings. Reopen an image, toggle its display boxes, read confidence percentages and access coordinates and archived overlays under technical details. |
+| AI Assistant | Development form, raw evidence and example output shared the page | Supported-question composer, user question and supported answer, partial and abstained states, citations, saved history and expandable verification, drafts and tool traces. The assistant makes no example-evidence request. Saved answers have a dedicated history view. |
 | Analytics | Separate scope controls and nested metrics | Run analytics and dataset quality share a destination. Snapshot KPIs, percentages, split bars, scoped comparisons and evaluation evidence retain their source units and labels. |
 | History | Run cards and disconnected answer buttons | Searchable, sortable run records, operational image history and saved answers. Reopening a record reuses existing results. |
 
@@ -17,7 +17,7 @@ The public evaluation strip uses the recorded 252-image frozen evaluation, AP50 
 
 ## Brand and accessibility
 
-The supplied PNG serves as the favicon and appears with VisionQ in the landing header, access header, dashboard navigation and landing footer. Its bytes match the supplied original, SHA-256 `d5bbb9fc2bb8444d49c2e5e618df2c0a748707102214ab985e76088a3760d976`. Tech Infiny attribution appears in the project information and footer copy. Inter and the selected Lucide icons are local assets with their license notices.
+The supplied PNG serves as the favicon and appears with VisionQ in the landing header, access header, dashboard navigation and landing footer. Its bytes match the supplied original, SHA-256 `d5bbb9fc2bb8444d49c2e5e618df2c0a748707102214ab985e76088a3760d976`. The landing page uses the owner’s revised open-source wording. Inter and the selected Lucide icons are local assets with their license notices.
 
 | Use | Values |
 |---|---|
@@ -30,11 +30,19 @@ White text on primary, hover and pressed colors measures **4.71:1**, **6.94:1** 
 
 ## Verification
 
-- Vitest passed **20 of 20** tests across eight files. Coverage includes auth-bearing artifact requests, pagination races, scope changes, upload validation and retries, zero detections, unavailable capabilities, paired comparisons, citations, saved answers and abstention.
+- Vitest passed **21 of 21** tests across eight files. Coverage includes auth-bearing artifact requests, pagination races, scope changes, upload validation and retries, zero detections, unavailable capabilities, paired comparisons, citations, saved answers and abstention.
 - TypeScript project checks and the Vite production build passed. No package or lockfile change was needed.
-- Chrome passed the complete synthetic visitor journey at **1440 × 960**, **820 × 1180** and **375 × 812**. Each opened the public site, followed navigation, rejected an invalid token, signed in, uploaded an image, recovered from detector failure, toggled overlays, inspected a zero-result record, generated a partial answer, opened verification, reopened saved records, filtered history, retried analytics and signed out. Direct navigation after sign-out returned to operator access.
-- Axe 4.14.0 reported zero WCAG 2/2.1 A/AA violations across all **48 UI V2 captures**. The harness checked keyboard skip-link focus, page-wide overflow, broken rendered images, JavaScript errors and unexpected API calls. Only the intentional 401 and 503 responses appeared. These checks cover the exercised Chrome states. Screen-reader user testing, other browser engines and live inference acceptance remain outside this verification.
+- Chrome passed the complete synthetic visitor journey at **1440 × 960**, **820 × 1180** and **375 × 812**. Each opened the public site, followed navigation, rejected an invalid token, signed in, uploaded an image, recovered from detector failure, toggled overlays, inspected a zero-result record, generated a partial answer, reviewed a cited source, reopened saved records, filtered history, retried analytics and signed out. Direct navigation after sign-out returned to operator access.
+- Axe 4.14.0 reported zero WCAG 2/2.1 A/AA violations across all **54 revised UI captures**. The harness checked keyboard skip-link focus, page-wide overflow, broken rendered images, JavaScript errors and unexpected API calls. The exercised 401 and 503 responses covered invalid access, failed detection and a failed analytics request. These checks cover the exercised Chrome states. Screen-reader user testing, other browser engines and live inference acceptance remain outside this verification.
 - The loopback review launcher served the production HTML and authenticated fixture dataset successfully.
+
+## Operator workflow and data boundaries
+
+The new inspection page submits only the selected file. It uses the registered default from the authenticated capability endpoint, retains the upload ID for retries, and handles both successful execution response shapes. A host without an enabled detector and configured default must expose that capability before it can offer one-button inspection. There is no fallback to a guessed model or research dataset.
+
+The assistant presents the server's supported questions. A reset clears the local exchange. Saved answers reopen through a read operation. Citations and final supported findings are visible in the conversation. Original drafts, raw values and verification traces are available under advanced details. Hiding those controls changes presentation only. All protected requests still require backend authentication.
+
+Image history opens as a searchable library. It reads inspection summaries for up to ten images per API page. Opening one shows a dedicated result and available earlier inspections. Group history retains scope, date and status filters. Analytics shows processing outcomes and defect distribution directly from group and image records. View analytics and Compare results capture the immutable evidence required for reproducible metrics. The distribution explicitly counts the current page of images. Exact release-wide exclusion lists are unavailable from the dataset summary endpoint. Errors and warnings are reported as findings rather than treated as exclusions.
 
 ## Screenshots
 
@@ -58,6 +66,8 @@ White text on primary, hover and pressed colors measures **4.71:1**, **6.94:1** 
 | Run history | [Desktop](screenshots/desktop-history.png) | [Tablet](screenshots/tablet-history.png) | [Mobile](screenshots/mobile-history.png) |
 | Operational upload history | [Desktop](screenshots/desktop-uploaded-history.png) | [Tablet](screenshots/tablet-uploaded-history.png) | [Mobile](screenshots/mobile-uploaded-history.png) |
 | Reopened saved answer | [Desktop](screenshots/desktop-saved-answer.png) | [Tablet](screenshots/tablet-saved-answer.png) | [Mobile](screenshots/mobile-saved-answer.png) |
+| Image library | [Desktop](screenshots/desktop-image-library.png) | [Tablet](screenshots/tablet-image-library.png) | [Mobile](screenshots/mobile-image-library.png) |
+| Saved answer list | [Desktop](screenshots/desktop-answer-library.png) | [Tablet](screenshots/tablet-answer-library.png) | [Mobile](screenshots/mobile-answer-library.png) |
 
 ## Local review
 
@@ -67,10 +77,10 @@ From the dedicated worktree, run the following commands. The current worktree al
 cd /Users/morshedalam/.codex/worktrees/visionq-ui-v2/visionq/src/web
 npm test
 npm run build
-node test-browser/preview.cjs
+PORT=43722 node test-browser/preview.cjs
 ```
 
-Open [the local review site](http://127.0.0.1:43721/) and enter the synthetic token `visitor-fixture`. The launcher keeps fixture state in memory and binds only to loopback. It replays a failure, a detection, then a successful zero-detection outcome. The analytics fixture rejects the first capture so reviewers can exercise recovery. Restart the launcher to reset the sequence. Stop it with Ctrl-C.
+Open [the local review site](http://127.0.0.1:43722/) and enter the synthetic token `visitor-fixture`. The launcher keeps fixture state in memory and binds only to loopback. The interactive review replays a fixed steel sample. Failure and zero-detection scenarios are enabled separately by the visitor test harness. Restart the launcher to reset the sequence. Stop it with Ctrl-C.
 
 To rerun the visitor suite, use `node test-browser/visitor.cjs` from the same directory with an existing Playwright and Chrome installation. `PLAYWRIGHT_MODULE` can point to the installed module, `CHROME_PATH` to the browser executable and `AXE_SCRIPT` to an installed axe-core browser script. Set `UI_BEFORE_DIST` to a baseline build for the optional before screenshots. The suite intercepts all browser requests and persists its screenshots under `review/screenshots`.
 

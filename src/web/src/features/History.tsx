@@ -50,101 +50,106 @@ export function History({ onInspect }: { onInspect: (runId: string) => void }) {
     <section>
       <header className="page-header">
         <div>
-          <span className="eyebrow">Persistent records</span>
-          <h1>Run history</h1>
+          <span className="eyebrow">Inspection library</span>
+          <h1>Inspection history</h1>
         </div>
       </header>
-      <div className="filters panel">
-        <PageControls page={batches} label="batches" />
-        <PageControls page={datasets} label="datasets" />
-        <label>
-          Dataset
-          <select
-            value={datasetId}
-            onChange={(event) => {
-              setDatasetId(event.target.value);
-              setBatchId("");
-            }}
-          >
-            <option value="">All datasets</option>
-            {datasetId &&
-              !datasets.items.some((item) => item.id === datasetId) && (
-                <option value={datasetId}>{datasetId}</option>
+      <details className="panel">
+        <summary>Filter inspection groups</summary>
+        <div className="filters">
+          <PageControls page={batches} label="batches" />
+          <PageControls page={datasets} label="datasets" />
+          <label>
+            Dataset
+            <select
+              value={datasetId}
+              onChange={(event) => {
+                setDatasetId(event.target.value);
+                setBatchId("");
+              }}
+            >
+              <option value="">All datasets</option>
+              {datasetId &&
+                !datasets.items.some((item) => item.id === datasetId) && (
+                  <option value={datasetId}>{datasetId}</option>
+                )}
+              {datasets.items.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.dataset_name} v{d.version}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Batch
+            <select
+              value={batchId}
+              onChange={(event) => setBatchId(event.target.value)}
+            >
+              <option value="">All batches</option>
+              {batchId &&
+                !batches.items.some((item) => item.id === batchId) && (
+                  <option value={batchId}>{batchId}</option>
+                )}
+              {batches.items.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.split ?? b.kind} · {b.member_count}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Status
+            <select
+              value={status}
+              onChange={(event) => setStatus(event.target.value)}
+            >
+              <option value="">All states</option>
+              {["pending", "running", "succeeded", "partial", "failed"].map(
+                (value) => (
+                  <option key={value}>{value}</option>
+                ),
               )}
-            {datasets.items.map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.dataset_name} v{d.version}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Batch
-          <select
-            value={batchId}
-            onChange={(event) => setBatchId(event.target.value)}
-          >
-            <option value="">All batches</option>
-            {batchId && !batches.items.some((item) => item.id === batchId) && (
-              <option value={batchId}>{batchId}</option>
-            )}
-            {batches.items.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.split ?? b.kind} · {b.member_count}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Status
-          <select
-            value={status}
-            onChange={(event) => setStatus(event.target.value)}
-          >
-            <option value="">All states</option>
-            {["pending", "running", "succeeded", "partial", "failed"].map(
-              (value) => (
-                <option key={value}>{value}</option>
-              ),
-            )}
-          </select>
-        </label>
-        <label>
-          Model
-          <select
-            value={modelId}
-            onChange={(event) => setModelId(event.target.value)}
-          >
-            <option value="">All models</option>
-            {modelId && !runs.items.some((run) => run.model_id === modelId) && (
-              <option value={modelId}>{modelId}</option>
-            )}
-            {Array.from(
-              new Map(runs.items.map((run) => [run.model_id, run])).values(),
-            ).map((run) => (
-              <option key={run.model_id} value={run.model_id}>
-                {run.model_id.slice(0, 8)} · {run.architecture}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Created after
-          <input
-            type="date"
-            value={createdAfter}
-            onChange={(event) => setCreatedAfter(event.target.value)}
-          />
-        </label>
-        <label>
-          Created before
-          <input
-            type="date"
-            value={createdBefore}
-            onChange={(event) => setCreatedBefore(event.target.value)}
-          />
-        </label>
-      </div>
+            </select>
+          </label>
+          <label>
+            Model
+            <select
+              value={modelId}
+              onChange={(event) => setModelId(event.target.value)}
+            >
+              <option value="">All models</option>
+              {modelId &&
+                !runs.items.some((run) => run.model_id === modelId) && (
+                  <option value={modelId}>{modelId}</option>
+                )}
+              {Array.from(
+                new Map(runs.items.map((run) => [run.model_id, run])).values(),
+              ).map((run) => (
+                <option key={run.model_id} value={run.model_id}>
+                  {run.model_id.slice(0, 8)} · {run.architecture}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Created after
+            <input
+              type="date"
+              value={createdAfter}
+              onChange={(event) => setCreatedAfter(event.target.value)}
+            />
+          </label>
+          <label>
+            Created before
+            <input
+              type="date"
+              value={createdBefore}
+              onChange={(event) => setCreatedBefore(event.target.value)}
+            />
+          </label>
+        </div>
+      </details>
       <PageControls page={runs} label="runs" />
       {!runs.loading && !runs.error && !runs.items.length && (
         <EmptyState>No runs match these filters.</EmptyState>
@@ -174,7 +179,7 @@ export function History({ onInspect }: { onInspect: (runId: string) => void }) {
             <thead>
               <tr>
                 <th>Run</th>
-                <th>Model</th>
+
                 <th>Status</th>
                 <th>Processed</th>
                 <th>Created</th>
@@ -185,18 +190,10 @@ export function History({ onInspect }: { onInspect: (runId: string) => void }) {
               {visible.map((run) => (
                 <tr key={run.id}>
                   <td>
-                    <h2>{run.id.slice(0, 8)}</h2>
+                    <h2>{run.expected_items}-image inspection</h2>
                     <Badge value={run.evidence_kind} />
                   </td>
-                  <td>
-                    {run.architecture}
-                    <details>
-                      <summary>Identity</summary>
-                      <code>{run.id}</code>
-                      <p>Model checksum</p>
-                      <code>{run.model_sha256}</code>
-                    </details>
-                  </td>
+
                   <td>
                     <Badge value={run.status} />
                   </td>

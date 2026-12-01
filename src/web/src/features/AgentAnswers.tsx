@@ -25,7 +25,7 @@ export function AgentAnswers({
   const [questions, setQuestions] = useState<
     { id: string; question: string; evidence_kind?: string }[]
   >([]);
-  const [kind, setKind] = useState("");
+
   const [selected, setSelected] = useState("");
   const [history, setHistory] = useState<
     { id: string; created_at: string; question?: string; status?: string }[]
@@ -46,11 +46,12 @@ export function AgentAnswers({
       : api.agentQuestions().then((value) => {
           if (!active) return;
           setQuestions(value.questions);
-          setKind(value.evidence_kind);
         });
-    const historyReady = api.agentHistory().then((value) => {
-      if (active) setHistory(value.items);
-    });
+    const historyReady = !historyOnly
+      ? Promise.resolve()
+      : api.agentHistory().then((value) => {
+          if (active) setHistory(value.items);
+        });
     Promise.all([questionsReady, historyReady])
       .catch((reason) => {
         if (active) setError(reason);
@@ -70,8 +71,8 @@ export function AgentAnswers({
     setFailedAction("generate");
     try {
       setAnswer(await api.agentAnswer(selected));
+      setSelected("");
       setFailedAction("load");
-      setHistory((await api.agentHistory()).items);
     } catch (err) {
       setError(err);
     } finally {
@@ -104,6 +105,18 @@ export function AgentAnswers({
     );
   return (
     <section className="panel conversation">
+      {answer && (
+        <button
+          disabled={busy}
+          onClick={() => {
+            setAnswer(null);
+            setSelected("");
+            setError(null);
+          }}
+        >
+          {historyOnly ? "Back to saved answers" : "New conversation"}
+        </button>
+      )}
       {loading && <p role="status">Loading workspace…</p>}
       {!historyOnly && !answer && !busy && (
         <div className="chat-welcome">
@@ -135,143 +148,157 @@ export function AgentAnswers({
           aria-label="Saved answer and supporting evidence"
         >
           <h3 className="user-message">{answer.evidence.question}</h3>
-          <p>{answer.evidence.bundle.evidence_kind}</p>
 
           <p className="answer-status">
-            {answer.stages.final?.status ??
-              "Incomplete — no final answer persisted"}
+            {statusLabel(answer.stages.final?.status)}
           </p>
           {answer.stages.final?.status === "abstained" && (
             <p>The available evidence did not support an answer.</p>
           )}
           {answer.stages.final?.status === "partial" && (
-            <p>Only the supported findings are shown below.</p>
-          )}
-          <p>{answer.stages.final?.verification_status}</p>
-          <h4>Final supported claims</h4>
-          <ClaimList stage={answer.stages.final} />
-          <h4>Tools used</h4>
-          <ol>
-            {records(
-              (answer.evidence.bundle as Record<string, unknown>).trace,
-            ).map((t, i) => (
-              <li key={i}>{String(t.tool).replaceAll("_", " ")}</li>
-            ))}
-          </ol>
-          <details>
-            <summary>Verification details</summary>
             <p>
-              Saved answer <code>{answer.id}</code>
+              The evidence supports the findings below. Other parts of the
+              answer could not be confirmed.
             </p>
-            <pre>{JSON.stringify(answer.stages.final ?? {}, null, 2)}</pre>
-          </details>
-          <details>
-            <summary>Original draft — unverified model output</summary>
-            <ClaimList
-              stage={answer.stages.original?.draft as Record<string, unknown>}
-            />
-            <pre>{JSON.stringify(answer.stages.original ?? {}, null, 2)}</pre>
-          </details>
-          {answer.stages.repair && (
-            <details>
-              <summary>Repair attempt — unverified model output</summary>
-              <pre>{JSON.stringify(answer.stages.repair, null, 2)}</pre>
-            </details>
           )}
+          <ClaimList stage={answer.stages.final} />
+          {records(answer.stages.final?.unresolved).map((item, i) => (
+            <p key={i}>
+              Could not confirm:{" "}
+              {String(
+                item.reason || "the source did not support this claim",
+              ).replaceAll("_", " ")}
+              .
+            </p>
+          ))}
           <details>
-            <summary>Immutable evidence and tool trace</summary>
-            <p>SHA-256: {answer.evidence_sha256}</p>
-            <pre>{JSON.stringify(answer.evidence, null, 2)}</pre>
+            <summary>Advanced technical details</summary>
+            <details>
+              <summary>Verification details</summary>
+              <p>
+                Saved answer <code>{answer.id}</code>
+              </p>
+              <pre>{JSON.stringify(answer.stages.final ?? {}, null, 2)}</pre>
+            </details>
+            <details>
+              <summary>Original draft — unverified model output</summary>
+              <ClaimList
+                stage={answer.stages.original?.draft as Record<string, unknown>}
+              />
+              <pre>{JSON.stringify(answer.stages.original ?? {}, null, 2)}</pre>
+            </details>
+            {answer.stages.repair && (
+              <details>
+                <summary>Repair attempt — unverified model output</summary>
+                <pre>{JSON.stringify(answer.stages.repair, null, 2)}</pre>
+              </details>
+            )}
+            <details>
+              <summary>Immutable evidence and tool trace</summary>
+              <p>SHA-256: {answer.evidence_sha256}</p>
+              <pre>{JSON.stringify(answer.evidence, null, 2)}</pre>
+            </details>
           </details>
         </article>
       )}
       {!historyOnly && (
         <div className="composer">
-          <label>
-            Suggested question
-            <select
-              value={selected}
-              disabled={busy}
-              onChange={(event) => setSelected(event.target.value)}
-            >
-              <option value="">Choose a supported question</option>
-              {questions.map((q) => (
-                <option key={q.id} value={q.id}>
-                  {q.question}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div>
-            <small>
-              {questions.find((q) => q.id === selected)?.evidence_kind || kind}
-            </small>
+          <div className="suggestions" aria-label="Suggested questions">
+            {questions.map((q) => (
+              <button
+                disabled={busy}
+                key={q.id}
+                aria-pressed={selected === q.id}
+                onClick={() => setSelected(q.id)}
+              >
+                {q.question}
+              </button>
+            ))}
+          </div>
+          {!loading && !questions.length && (
+            <p>No questions are available right now.</p>
+          )}
+          <div className="message-input">
+            <span>
+              {questions.find((q) => q.id === selected)?.question ||
+                "Choose a suggested question"}
+            </span>
             <button
               className="action"
               disabled={!selected || busy}
               onClick={submit}
             >
-              Generate answer ↑
+              Send question
             </button>
           </div>
         </div>
       )}
-      <details open={historyOnly || undefined}>
-        <summary>Answer history ({history.length})</summary>
-        <label>
-          Search saved answers
-          <input
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-          />
-        </label>
-        <label>
-          Answer order
-          <select
-            value={oldestFirst ? "oldest" : "newest"}
-            onChange={(e) => setOldestFirst(e.target.value === "oldest")}
-          >
-            <option value="newest">Newest first</option>
-            <option value="oldest">Oldest first</option>
-          </select>
-        </label>
-        {visible.length ? (
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Question</th>
-                  <th>Status</th>
-                  <th>Saved</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((item) => (
-                  <tr
-                    key={item.id}
-                    className={answer?.id === item.id ? "selected-row" : ""}
-                  >
-                    <td>
-                      <button disabled={busy} onClick={() => reopen(item.id)}>
-                        {item.question || "Reopen " + item.id}
-                      </button>
-                    </td>
-                    <td>{item.status || "Incomplete"}</td>
-                    <td>{new Date(item.created_at).toLocaleDateString()}</td>
+      {historyOnly && !answer && (
+        <section>
+          <label>
+            Search saved answers
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+            />
+          </label>
+          <label>
+            Answer order
+            <select
+              value={oldestFirst ? "oldest" : "newest"}
+              onChange={(e) => setOldestFirst(e.target.value === "oldest")}
+            >
+              <option value="newest">Newest first</option>
+              <option value="oldest">Oldest first</option>
+            </select>
+          </label>
+          {visible.length ? (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Question</th>
+                    <th>Status</th>
+                    <th>Saved</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p>{query ? "No matching answers." : "No saved answers yet."}</p>
-        )}
-      </details>
+                </thead>
+                <tbody>
+                  {visible.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        <button disabled={busy} onClick={() => reopen(item.id)}>
+                          {item.question || "Open saved answer"}
+                        </button>
+                      </td>
+                      <td>{statusLabel(item.status)}</td>
+                      <td>{new Date(item.created_at).toLocaleDateString()}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p>{query ? "No matching answers." : "No saved answers yet."}</p>
+          )}
+        </section>
+      )}
     </section>
   );
 }
 
+function statusLabel(status?: string) {
+  return (
+    (
+      {
+        answered: "Verified answer",
+        partial: "Partially supported answer",
+        abstained: "Insufficient evidence",
+        clarification: "Clarification needed",
+      } as Record<string, string>
+    )[status ?? ""] ?? "Unable to complete the request"
+  );
+}
 function records(value: unknown): Record<string, unknown>[] {
   return Array.isArray(value)
     ? value.filter((x) => x && typeof x === "object")
@@ -284,9 +311,14 @@ function ClaimList({ stage }: { stage?: Record<string, unknown> }) {
     <div>
       {numeric.map((n, i) => (
         <p key={i}>
-          {String(n.metric_name).replaceAll("_", " ")}:{" "}
+          {n.metric_name === "predicted_box_count"
+            ? "The inspection recorded "
+            : String(n.metric_name).replaceAll("_", " ") + " · "}
           <strong>
-            {String(n.value)} {String(n.unit)}
+            {String(n.value)}{" "}
+            {n.metric_name === "predicted_box_count"
+              ? "potential defect regions."
+              : String(n.unit)}
           </strong>
         </p>
       ))}
