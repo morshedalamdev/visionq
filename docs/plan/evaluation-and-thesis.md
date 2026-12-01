@@ -1,6 +1,6 @@
 # Evaluation protocol and thesis deliverables
 
-All experiments below are planned. No scores, trained model or latency measurements exist yet. Freeze the relevant inputs and protocol before each final experiment. Follow the user-led [workflow](../agent/WORKFLOW.md): Codex explains the purpose/code/checks, the user implements and executes them, and all required task checks must pass before advancement. Keep research outcomes separate from software acceptance checks: an honest negative result can answer a research question.
+The protocol below records the original study design. Observed outcomes and deviations are reported in the [detector evaluation](../research/m3t2-real-evaluation.md) and [final comparative study](../operations/m5t4-heldout-results.md). Treat planned metrics as objectives unless an execution record supplies a measurement.
 
 Azure amendment, 13 November 2026: “local” inference denotes the self-hosted Docker models on the selected laptop/VM, never a managed model API. Use identical frozen model/image digests and a single recorded hardware profile for all final LLM arms. Record VM region/SKU, CPU architecture/GPU/RAM, runtime, billed/estimated cost and network/timing boundaries. Local-versus-Azure demonstrations are reproducibility checks, not a new accuracy experiment; different CPU architectures use separately pinned/tested platform images from the same source/release. Backup/restore preserves snapshot/corpus/evidence hashes. See [Azure plan](../design/azure-and-student-services.md).
 

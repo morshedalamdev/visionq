@@ -1,10 +1,6 @@
 # VisionQ thesis project documentation
 
-Updated 1 December 2026. The [release verification guide](operations/release-verification.md) describes the public and private acceptance gates for UI V2 and the operator API. M6.T1 is accepted under the post-defense offline dual-model recovery exception. M5 closed as executed but inconclusive under six accepted exceptions.
-
-VisionQ will combine an industrial image data pipeline, a small supervised defect detector, and a self-hosted LLM agent that answers questions using database evidence and retrieved documents. The LLM is a main research contribution; RAG and a bounded MCP tool server support it. The reference Docker stack will run on an on-demand Azure VM with private Blob backups and a verified local fallback. Resumed M1.T3 must demonstrate that separate private vLLM containers for Qwen generation and EmbeddingGemma retrieval work together on Azure and can restart offline on the Mac.
-
-Development continues through **1 December 2026**; **2 December** is reserved for report, presentation and rehearsal. Defense is **3 December at 09:00 China Standard Time**. The [17 November Azure preflight](design/azure-and-student-services.md) recorded $100 remaining, credit expiry **12 November 2028**, and a planned compute share of about $55. The separate operations plan runs through **13 November 2027**. The private Azure application and model stack is deployed and verified; see the latest closure audit in the defense runbook for current cost and acceptance evidence. Reforecast at each gate; deferring the VM saves credit but leaves less time to resolve model or hardware problems.
+**Owner-accepted engineering freeze, 1 December 2026.** VisionQ v1.0 is deployed at `c3cc18fa9da62ac15a6da6d7bcac3e1a06772496`. M1–M5 and M6.T1 are formally closed under their recorded exceptions. M5 was executed and inconclusive. Disconnected dual-model restart remains deferred until after the defense. M6.T2–T4 continue as academic deliverables. Only a defense-critical defect with prior owner approval can reopen implementation. See the [deployment verification guide](operations/release-verification.md) and [formal M5 closure](operations/m5t4-heldout-results.md). The December 3 defense is scheduled for 09:00 China time.
 
 ## Read in this order
 
@@ -61,13 +57,3 @@ docs/
 The required result is a reproducible self-hosted research prototype with Azure deployment and local recovery, an evaluated LLM system, and a completed thesis report. It does not require a new detector architecture or a general agent platform. A single bounded agent selects tools, obtains evidence, drafts an answer and verifies its claims. Expand only if an experiment exposes a concrete unmet need. Azure eligibility/cost failures require explicit replanning; the credit is not a promise of GPU availability or continuous year-long hosting.
 
 The detector predicts **known defect classes and bounding boxes**. The agent explains recorded results and documented limitations; it does not certify products, infer factory root causes, or turn missing timestamps into production trends. Proposed targets throughout these documents are acceptance goals, not measured results.
-
-## Guided implementation
-
-The designated chat recorded in WORKFLOW acts as the Architecture agent. The user opens **one chat per module** and implements the work themselves. Codex explains each file section and its purpose, gives its exact placement, and reviews the user's test evidence. One task is active at a time. The [development plan](plan/development-plan.md) specifies when to return to the parked M1 and M4 chats; neither module closes before its integration checks pass.
-
-Return to the M1 chat for the private M1.T3 preflight. Follow the
-[deployment checklist](operations/m1t3-deployment-checklist.md) and the
-[current readiness record](operations/m4-azure-readiness.md). The outstanding
-M2 release and M3 real-data work can proceed independently. Live M4 acceptance
-requires the real model services and the M4 module gate.

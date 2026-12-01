@@ -1,5 +1,8 @@
 # Development plan from zero to submission
 
+**Owner-accepted engineering freeze, 1 December 2026.** VisionQ v1.0 is deployed at `c3cc18fa9da62ac15a6da6d7bcac3e1a06772496`. M1–M5 and M6.T1 are formally closed under their recorded exceptions. M5 was executed and inconclusive. Disconnected dual-model restart remains deferred until after the defense. M6.T2–T4 continue as academic deliverables. Only a defense-critical defect with prior owner approval can reopen implementation. The dated plan below preserves the original sequence and progression decisions.
+
+
 The owner revised the execution order on **17 November 2026**. M1.T1 is
 complete under its recorded scope and M1.T2 passed V01–V08 at `81f563a`.
 M2/M3 synthetic development has advanced, but the M2 real release and the
