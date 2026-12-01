@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
+import { claimText, operatorText } from "./answerPresentation";
 import { Icon } from "../components/Brand";
 import { ErrorState } from "../components/AsyncState";
 
@@ -45,7 +46,14 @@ export function AgentAnswers({
       ? Promise.resolve()
       : api.agentQuestions().then((value) => {
           if (!active) return;
-          setQuestions(value.questions);
+          setQuestions(
+            value.questions.filter(
+              (q) =>
+                operatorText(q.question) &&
+                (q.evidence_kind ?? value.evidence_kind) !==
+                  "development-fixture",
+            ),
+          );
         });
     const historyReady = !historyOnly
       ? Promise.resolve()
@@ -94,9 +102,7 @@ export function AgentAnswers({
   }
   const visible = history
     .filter((item) =>
-      (item.question ?? item.id)
-        .toLowerCase()
-        .includes(query.trim().toLowerCase()),
+      (item.question ?? "").toLowerCase().includes(query.trim().toLowerCase()),
     )
     .sort((a, b) =>
       oldestFirst
@@ -141,66 +147,39 @@ export function AgentAnswers({
           }}
         />
       ) : null}
-      {answer && (
-        <article
-          className="answer-thread"
-          tabIndex={0}
-          aria-label="Saved answer and supporting evidence"
-        >
-          <h3 className="user-message">{answer.evidence.question}</h3>
-
-          <p className="answer-status">
-            {statusLabel(answer.stages.final?.status)}
-          </p>
-          {answer.stages.final?.status === "abstained" && (
-            <p>The available evidence did not support an answer.</p>
-          )}
-          {answer.stages.final?.status === "partial" && (
-            <p>
-              The evidence supports the findings below. Other parts of the
-              answer could not be confirmed.
-            </p>
-          )}
-          <ClaimList stage={answer.stages.final} />
-          {records(answer.stages.final?.unresolved).map((item, i) => (
-            <p key={i}>
-              Could not confirm:{" "}
-              {String(
-                item.reason || "the source did not support this claim",
-              ).replaceAll("_", " ")}
-              .
-            </p>
-          ))}
-          <details>
-            <summary>Advanced technical details</summary>
-            <details>
-              <summary>Verification details</summary>
-              <p>
-                Saved answer <code>{answer.id}</code>
-              </p>
-              <pre>{JSON.stringify(answer.stages.final ?? {}, null, 2)}</pre>
-            </details>
-            <details>
-              <summary>Original draft — unverified model output</summary>
-              <ClaimList
-                stage={answer.stages.original?.draft as Record<string, unknown>}
-              />
-              <pre>{JSON.stringify(answer.stages.original ?? {}, null, 2)}</pre>
-            </details>
-            {answer.stages.repair && (
-              <details>
-                <summary>Repair attempt — unverified model output</summary>
-                <pre>{JSON.stringify(answer.stages.repair, null, 2)}</pre>
-              </details>
-            )}
-            <details>
-              <summary>Immutable evidence and tool trace</summary>
-              <p>SHA-256: {answer.evidence_sha256}</p>
-              <pre>{JSON.stringify(answer.evidence, null, 2)}</pre>
-            </details>
-          </details>
-        </article>
+      {answer?.evidence.bundle.evidence_kind === "development-fixture" && (
+        <p>This sample answer is unavailable in the operator workspace.</p>
       )}
+      {answer &&
+        answer.evidence.bundle.evidence_kind !== "development-fixture" && (
+          <article
+            className="answer-thread"
+            tabIndex={0}
+            aria-label="Saved answer and supporting evidence"
+          >
+            <h3 className="user-message">
+              {operatorText(answer.evidence.question) || "Saved question"}
+            </h3>
+
+            <p className="answer-status">
+              {answer.stages.final?.failure &&
+              answer.stages.final?.status === "abstained"
+                ? "Unable to complete the request"
+                : statusLabel(answer.stages.final?.status)}
+            </p>
+            {answer.stages.final?.status === "abstained" &&
+              !answer.stages.final.failure && (
+                <p>The available evidence did not support an answer.</p>
+              )}
+            {answer.stages.final?.status === "partial" && (
+              <p>
+                The evidence supports the findings below. Other parts of the
+                answer could not be confirmed.
+              </p>
+            )}
+            <ClaimList stage={answer.stages.final} />
+          </article>
+        )}
       {!historyOnly && (
         <div className="composer">
           <div className="suggestions" aria-label="Suggested questions">
@@ -268,7 +247,7 @@ export function AgentAnswers({
                     <tr key={item.id}>
                       <td>
                         <button disabled={busy} onClick={() => reopen(item.id)}>
-                          {item.question || "Open saved answer"}
+                          {operatorText(item.question) || "Open saved answer"}
                         </button>
                       </td>
                       <td>{statusLabel(item.status)}</td>
@@ -305,36 +284,32 @@ function records(value: unknown): Record<string, unknown>[] {
     : [];
 }
 function ClaimList({ stage }: { stage?: Record<string, unknown> }) {
-  const numeric = records(stage?.numeric_claims),
+  const numeric = records(stage?.numeric_claims).map(claimText).filter(Boolean),
     docs = records(stage?.document_claims);
   return (
     <div>
-      {numeric.map((n, i) => (
-        <p key={i}>
-          {n.metric_name === "predicted_box_count"
-            ? "The inspection recorded "
-            : String(n.metric_name).replaceAll("_", " ") + " · "}
-          <strong>
-            {String(n.value)}{" "}
-            {n.metric_name === "predicted_box_count"
-              ? "potential defect regions."
-              : String(n.unit)}
-          </strong>
-        </p>
+      {numeric.map((text, i) => (
+        <p key={i}>{text}</p>
       ))}
+      {docs.length > 0 && <h4>Supporting sources</h4>}
       {docs.map((d, i) => {
-        const c = d.citation as Record<string, unknown> | undefined;
+        const citation = d.citation as Record<string, unknown> | undefined;
+        const excerpt = operatorText(d.excerpt),
+          title = operatorText(citation?.title),
+          section = operatorText(citation?.section_title);
         return (
           <blockquote key={i}>
-            {String(d.excerpt)}
+            {excerpt || "The source excerpt is unavailable for display."}
             <footer>
-              Source: {String(c?.title || d.reference)}
-              {c?.section_title ? " · " + String(c.section_title) : ""}
+              Source: {title || "Supporting document"}
+              {section && " · " + section}
             </footer>
           </blockquote>
         );
       })}
-      {!numeric.length && !docs.length && <p>No supported claims recorded.</p>}
+      {!numeric.length && !docs.length && (
+        <p>No supported findings to display.</p>
+      )}
     </div>
   );
 }

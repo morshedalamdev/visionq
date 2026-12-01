@@ -24,6 +24,8 @@ it("renders successful empty results independently from failed records", async (
     items: [
       {
         id: "success",
+        upload_id: "test",
+        model_id: "released-model",
         status: "succeeded",
         attempts: 1,
         last_error: null,
@@ -32,6 +34,8 @@ it("renders successful empty results independently from failed records", async (
       },
       {
         id: "failed",
+        upload_id: "test",
+        model_id: "other-model",
         status: "failed",
         attempts: 1,
         last_error: "Execution failed",
@@ -42,13 +46,10 @@ it("renders successful empty results independently from failed records", async (
   });
   render(<UploadInspection uploadId="test" />);
   expect(await screen.findByText(/No defects detected/)).toBeVisible();
-  fireEvent.click(screen.getByText("Technical details"));
-  fireEvent.click(screen.getByText("View archived overlay"));
-  expect(
-    await screen.findByAltText("Persisted inspection overlay"),
-  ).toBeVisible();
+  expect(screen.queryByText(/review the marked/i)).toBeNull();
+  expect(screen.queryByRole("button", { name: /detection boxes/ })).toBeNull();
   fireEvent.change(screen.getByLabelText("Inspection result"), {
     target: { value: "1" },
   });
-  expect(screen.getByText(/Execution failed/)).toBeVisible();
+  expect(screen.getByText("Inspection failed.")).toBeVisible();
 });

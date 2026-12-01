@@ -1,6 +1,5 @@
 import type { SavedAnswer } from "../features/AgentAnswers";
 import type {
-  AgentFixture,
   ApiList,
   Batch,
   ContextSnapshot,
@@ -13,8 +12,8 @@ import type {
   UploadRequest,
 } from "./types";
 
-const baseUrl = (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "/api";
-const configuredToken = import.meta.env.DEV ? import.meta.env.VITE_API_TOKEN : "";
+const baseUrl =
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? "/api";
 
 export class ApiError extends Error {
   status: number;
@@ -25,13 +24,13 @@ export class ApiError extends Error {
   }
 }
 
-async function request(path: string, init: RequestInit = {}): Promise<Response> {
-  const token = configuredToken || sessionStorage.getItem("visionq-operator-token");
+async function request(
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  const token = sessionStorage.getItem("visionq-operator-token");
   if (!token) {
-    throw new ApiError(
-      503,
-      "Enter an operator token to access the dashboard.",
-    );
+    throw new ApiError(401, "Enter an operator token to access the dashboard.");
   }
   const response = await fetch(`${baseUrl}${path}`, {
     ...init,
@@ -41,19 +40,7 @@ async function request(path: string, init: RequestInit = {}): Promise<Response> 
     },
   });
   if (!response.ok) {
-    let message = `Request failed with status ${response.status}`;
-    try {
-      const body = (await response.json()) as { detail?: unknown };
-      if (typeof body.detail === "string") {
-        message = body.detail;
-      } else if (Array.isArray(body.detail)) {
-        const first = body.detail[0];
-        if (typeof first?.msg === "string") message = first.msg;
-      }
-    } catch {
-      // Keep the bounded status message.
-    }
-    throw new ApiError(response.status, message);
+    throw new ApiError(response.status, "Request failed");
   }
   return response;
 }
@@ -63,24 +50,58 @@ async function getJson<T>(path: string): Promise<T> {
 }
 
 export type InspectionRecord = {
-  id: string; status: string; attempts: number; last_error: string | null;
+  id: string;
+  upload_id: string;
+  model_id: string;
+  status: string;
+  attempts: number;
+  last_error: string | null;
   provenance: { checkpoint_sha256: string };
-  result: { detection_count: number; detections: {cls: number; conf: number; box: number[]}[] } | null;
+  result: {
+    detection_count: number;
+    detections: { cls: number; conf: number; box: number[] }[];
+  } | null;
 };
 
 export const api = {
-  inspectionCapability: () => getJson<{available: boolean; uploads_available?: boolean; default_model_id?: string | null; reason: string | null}>("/app/inspections/capability"),
-  inspections: (id: string) => getJson<{items: InspectionRecord[]}>(`/app/inspections/${encodeURIComponent(id)}`),
-  inspect: (id: string, model: string) => request(`/app/inspections/${encodeURIComponent(id)}/${encodeURIComponent(model)}`, {method: "POST"}),
+  inspectionCapability: () =>
+    getJson<{
+      available: boolean;
+      uploads_available?: boolean;
+      default_model_id?: string | null;
+      reason: string | null;
+    }>("/app/inspections/capability"),
+  inspections: (id: string) =>
+    getJson<{ items: InspectionRecord[] }>(
+      `/app/inspections/${encodeURIComponent(id)}`,
+    ).then((response) => {
+      if (response.items.some((row) => row.upload_id !== id))
+        throw new Error("This inspection is unavailable.");
+      return response;
+    }),
+  inspect: (id: string, model: string) =>
+    request(
+      `/app/inspections/${encodeURIComponent(id)}/${encodeURIComponent(model)}`,
+      { method: "POST" },
+    ),
 
-  agentQuestions: () => getJson<{ evidence_kind: string; questions: {id: string; question: string; evidence_kind?: string}[] }>("/agent/questions"),
-  agentHistory: () => getJson<{ items: {id: string; created_at: string}[] }>("/agent/answers"),
-  savedAnswer: (id: string) => getJson<SavedAnswer>(`/agent/answers/${encodeURIComponent(id)}`),
-  agentAnswer: (questionId: string) => request("/agent/answers", {
-    method: "POST", headers: {"Content-Type": "application/json"},
-    body: JSON.stringify({question_id: questionId}),
-  }).then((response) => response.json() as Promise<SavedAnswer>),
-  datasets: (offset = 0) => getJson<ApiList<Dataset>>(`/app/datasets?limit=100&offset=${offset}`),
+  agentQuestions: () =>
+    getJson<{
+      evidence_kind: string;
+      questions: { id: string; question: string; evidence_kind?: string }[];
+    }>("/agent/questions"),
+  agentHistory: () =>
+    getJson<{ items: { id: string; created_at: string }[] }>("/agent/answers"),
+  savedAnswer: (id: string) =>
+    getJson<SavedAnswer>(`/agent/answers/${encodeURIComponent(id)}`),
+  agentAnswer: (questionId: string) =>
+    request("/agent/answers", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question_id: questionId }),
+    }).then((response) => response.json() as Promise<SavedAnswer>),
+  datasets: (offset = 0) =>
+    getJson<ApiList<Dataset>>(`/app/datasets?limit=100&offset=${offset}`),
   dataset: (id: string) => getJson<DatasetSummary>(`/app/datasets/${id}`),
   batches: (datasetId?: string, offset = 0) =>
     getJson<ApiList<Batch>>(
@@ -112,9 +133,12 @@ export const api = {
     }
     return getJson<ApiList<InferenceRun>>(`/app/runs?${query}`);
   },
-  run: (id: string) => getJson<RunDetail>(`/app/runs/${encodeURIComponent(id)}`),
+  run: (id: string) =>
+    getJson<RunDetail>(`/app/runs/${encodeURIComponent(id)}`),
   runImages: (id: string, offset = 0) =>
-    getJson<ApiList<ImageResult>>(`/app/runs/${encodeURIComponent(id)}/images?limit=100&offset=${offset}`),
+    getJson<ApiList<ImageResult>>(
+      `/app/runs/${encodeURIComponent(id)}/images?limit=100&offset=${offset}`,
+    ),
   snapshot: (
     datasetId: string,
     runs: Pick<InferenceRun, "id" | "batch_id">[],
@@ -138,8 +162,7 @@ export const api = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(metricNames),
     }).then(
-      (response) =>
-        response.json() as Promise<{ metrics: Comparison[] }>,
+      (response) => response.json() as Promise<{ metrics: Comparison[] }>,
     ),
   upload: (file: File, datasetId?: string, batchId?: string) => {
     const body = new FormData();
@@ -150,10 +173,12 @@ export const api = {
       (response) => response.json() as Promise<UploadRequest>,
     );
   },
-  uploads: (offset = 0, limit = 100) => getJson<ApiList<UploadRequest>>(`/app/uploads?limit=${limit}&offset=${offset}`),
+  uploads: (offset = 0, limit = 100) =>
+    getJson<ApiList<UploadRequest>>(
+      `/app/uploads?limit=${limit}&offset=${offset}`,
+    ),
   artifactUrl: async (url: string) => {
     const response = await request(url);
     return URL.createObjectURL(await response.blob());
   },
-  agentFixture: () => getJson<AgentFixture>("/app/agent-fixture"),
 };

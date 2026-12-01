@@ -1,16 +1,24 @@
 import { useEffect, useState } from "react";
 import { api } from "../api/client";
 import type { DatasetSummary } from "../api/types";
-import {
-  Badge,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-} from "../components/AsyncState";
+import { EmptyState, ErrorState, LoadingState } from "../components/AsyncState";
 
 import { usePage } from "../api/usePage";
 import { PageControls } from "../components/PageControls";
 
+const rules: Record<string, string> = {
+  DQ01: "Unreadable image",
+  DQ02: "Image format or orientation",
+  DQ03: "Missing or invalid labels",
+  DQ04: "Unrecognized defect category",
+  DQ05: "Invalid marked region",
+  DQ06: "Image and annotation dimensions differ",
+  DQ07: "Duplicate images",
+  DQ08: "Image shared across dataset groups",
+  DQ09: "Image changed since review",
+  DQ10: "Image collection differs from its reference",
+  review_quarantine: "Excluded following review",
+};
 export function Datasets() {
   const datasets = usePage(api.datasets);
   const [selection, setSelection] = useState("");
@@ -59,7 +67,7 @@ export function Datasets() {
         />
       ) : null}
       {!datasets.loading && !datasets.error && !datasets.items.length ? (
-        <EmptyState>No dataset versions are persisted yet.</EmptyState>
+        <EmptyState>No research image collections are available yet.</EmptyState>
       ) : null}
       <div className="quality-work">
         {datasets.items.length > 0 && (
@@ -82,12 +90,7 @@ export function Datasets() {
                   <h2>
                     {selected.dataset.dataset_name} v{selected.dataset.version}
                   </h2>
-                  <details>
-                    <summary>Release identity</summary>
-                    <code>{selected.dataset.release_manifest_sha256}</code>
-                  </details>
                 </div>
-                <Badge value={selected.dataset.evidence_kind} />
               </div>
               <div className="stats-row">
                 <div>
@@ -148,7 +151,7 @@ export function Datasets() {
                     <tbody>
                       {selected.quality_by_rule.map((row) => (
                         <tr key={`${row.rule_id}-${row.severity}`}>
-                          <td>{row.rule_id.replaceAll("_", " ")}</td>
+                          <td>{rules[row.rule_id] ?? "Image quality check"}</td>
                           <td>{row.severity}</td>
                           <td>{row.count}</td>
                           <td>{row.asset_count}</td>

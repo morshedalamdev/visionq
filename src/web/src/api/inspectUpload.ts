@@ -9,7 +9,12 @@ export async function inspectUpload(
   const row: InspectionRecord | undefined = Array.isArray(body.items)
     ? body.items.find((r: { model_id: string }) => r.model_id === model)
     : body;
-  if (row?.status !== "succeeded" || !row.result)
+  if (
+    row?.upload_id !== id ||
+    row.model_id !== model ||
+    row.status !== "succeeded" ||
+    !row.result
+  )
     throw new Error("Inspection could not finish. Try again.");
   return row;
 }

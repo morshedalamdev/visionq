@@ -21,13 +21,17 @@ export function Upload() {
   const [revision, refresh] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
-  const [uploadId, setUploadId] = useState("");
+  const [stored, setStored] = useState<{
+    id: string;
+    original_filename: string;
+  } | null>(null);
   const [result, setResult] = useState<InspectionRecord | null>(null);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
   useEffect(() => {
     let active = true;
     setUnavailable("");
+    setModel("");
     api
       .inspectionCapability()
       .then((c) => {
@@ -36,7 +40,7 @@ export function Upload() {
           setModel(c.default_model_id);
         else
           setUnavailable(
-            "Image inspection is unavailable on this host. Contact your workspace operator.",
+            "Image inspection is unavailable right now. Please try again later.",
           );
       })
       .catch(() => {
@@ -60,26 +64,24 @@ export function Upload() {
     const issue = next && validateImageFile(next);
     setError(issue || "");
     setFile(issue ? null : next);
-    setUploadId("");
+    setStored(null);
     setResult(null);
   }
   async function inspect() {
     if (!file || progress || !model) return;
     setError("");
     try {
-      let id = uploadId;
-      if (!id) {
+      let upload = stored;
+      if (!upload) {
         setProgress("Uploading image…");
-        id = (await api.upload(file)).id;
-        setUploadId(id);
+        upload = await api.upload(file);
+        setStored(upload);
       }
       setProgress("Inspecting the surface…");
-      const row = await inspectUpload(id, model);
+      const row = await inspectUpload(upload.id, model);
       setResult(row);
-    } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Inspection failed. Try again.",
-      );
+    } catch {
+      setError("Inspection could not finish. Try again.");
     } finally {
       setProgress("");
     }
@@ -90,13 +92,13 @@ export function Upload() {
         <h1>{result ? "Inspection results" : "New inspection"}</h1>
         <p>
           {result
-            ? file?.name
+            ? stored?.original_filename
             : "Upload a surface image to identify potential defects."}
         </p>
       </header>
       {result ? (
         <>
-          <InspectionPresentation uploadId={uploadId} row={result} />
+          <InspectionPresentation uploadId={stored!.id} row={result} />
           <button className="action" onClick={() => select(null)}>
             Inspect another image
           </button>

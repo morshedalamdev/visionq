@@ -5,13 +5,15 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { afterEach, expect, it, vi } from "vitest";
+import { beforeEach, afterEach, expect, it, vi } from "vitest";
 import { History } from "../features/History";
 import { Upload } from "../features/Upload";
 import { Inspection } from "../features/Inspection";
 import { Analytics } from "../features/Analytics";
 
-vi.hoisted(() => vi.stubEnv("VITE_API_TOKEN", "development-test-only"));
+beforeEach(() =>
+  sessionStorage.setItem("visionq-operator-token", "development-test-only"),
+);
 
 const json = (body: unknown, status = 200) => Response.json(body, { status });
 const page = (items: unknown[], offset = 0, has_more = false) =>
@@ -89,7 +91,7 @@ it("inspects an unscoped upload with the configured detector and retries without
       uploads++;
       expect((init.body as FormData).has("dataset_version_id")).toBe(false);
       expect((init.body as FormData).has("batch_id")).toBe(false);
-      return json({ id: "upload" });
+      return json({ id: "upload", original_filename: "stored-surface.png" });
     }
     if (url.pathname.endsWith("/upload/model")) {
       attempts++;
@@ -99,6 +101,7 @@ it("inspects an unscoped upload with the configured detector and retries without
             items: [
               {
                 id: "result",
+                upload_id: "upload",
                 model_id: "model",
                 status: "succeeded",
                 provenance: {},
@@ -116,11 +119,14 @@ it("inspects an unscoped upload with the configured detector and retries without
     },
   });
   fireEvent.click(screen.getByRole("button", { name: "Inspect image" }));
-  expect(await screen.findByText("Detector busy")).toBeVisible();
+  expect(
+    await screen.findByText("Inspection could not finish. Try again."),
+  ).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Inspect image" }));
   expect(
     await screen.findByText("No defects detected in this image."),
   ).toBeVisible();
+  expect(screen.getByText("stored-surface.png")).toBeVisible();
   expect(uploads).toBe(1);
   expect(attempts).toBe(2);
 });
@@ -159,12 +165,16 @@ it("opens inspection directly, authenticates artifact fetches, and separates fai
   });
   render(<Inspection initialRunId={run.id} />);
   expect(
-    await screen.findByText("Successful zero-detection result."),
+    await screen.findByText("No defects detected in this image."),
   ).toBeVisible();
-  expect(await screen.findByText("Artifact unavailable")).toBeVisible();
+  expect(await screen.findByText("This item is unavailable.")).toBeVisible();
   fireEvent.click(screen.getByRole("button", { name: "Next images" }));
-  expect(await screen.findByText("failed. Fixture failure")).toBeVisible();
-  expect(screen.queryByText("Successful zero-detection result.")).toBeNull();
+  expect(
+    await screen.findByText(
+      "The inspection did not finish. No result is available.",
+    ),
+  ).toBeVisible();
+  expect(screen.queryByText("No defects detected in this image.")).toBeNull();
 });
 
 it("preserves each batch in a paired comparison and clears evidence when the primary changes", async () => {
@@ -223,23 +233,32 @@ it("preserves each batch in a paired comparison and clears evidence when the pri
   );
   fireEvent.change(right, { target: { value: second.id } });
   fireEvent.click(screen.getByRole("button", { name: "Compare results" }));
-  fireEvent.click(await screen.findByText("Snapshot identity"));
-  expect(await screen.findByText("snapshot-one")).toBeVisible();
+
   expect(await screen.findByText("-25.0%")).toBeVisible();
   fireEvent.change(screen.getByLabelText("Inspection group"), {
     target: { value: second.id },
   });
-  expect(screen.queryByText("snapshot-one")).toBeNull();
+  expect(screen.queryByText("-25.0%")).toBeNull();
 });
 
-it("shows the API validation message when the inspection identifier is invalid", async () => {
-  serve(() => json({ detail: [{ msg: "Input should be a valid UUID" }] }, 422));
+it("offers a path to history without requiring a database identifier", () => {
   render(<Inspection />);
-  fireEvent.change(screen.getByLabelText("Inference run ID"), {
-    target: { value: "invalid" },
-  });
-  fireEvent.click(screen.getByRole("button", { name: "Load run" }));
   expect(
-    (await screen.findAllByText("Input should be a valid UUID")).length,
-  ).toBeGreaterThan(0);
+    screen.getByRole("link", { name: /Inspection groups/ }),
+  ).toHaveAttribute("href", "#app/history/runs");
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+it("rejects a result linked to a different uploaded image", async () => {
+  const { inspectUpload } = await import("../api/inspectUpload");
+  serve(() =>
+    json({
+      id: "row",
+      model_id: "model",
+      upload_id: "other-image",
+      status: "succeeded",
+      result: { detection_count: 0, detections: [] },
+    }),
+  );
+  await expect(inspectUpload("current-image", "model")).rejects.toThrow();
 });

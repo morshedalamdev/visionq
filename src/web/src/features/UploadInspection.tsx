@@ -87,9 +87,7 @@ export function UploadInspection({ uploadId }: { uploadId: string }) {
         <InspectionPresentation row={row} uploadId={uploadId} />
       ) : (
         <>
-          <p role="status">
-            Inspection {row.status}. {row.last_error}
-          </p>
+          <p role="status">Inspection {row.status}.</p>
           {row.status === "failed" && action}
         </>
       )}

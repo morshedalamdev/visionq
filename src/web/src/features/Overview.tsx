@@ -1,3 +1,4 @@
+import { openInspectionGroup } from "../inspectionNavigation";
 import { DefectDistribution } from "../components/DefectDistribution";
 import { useCallback } from "react";
 import { api } from "../api/client";
@@ -40,7 +41,6 @@ export function Overview() {
             <h2>
               <Icon name="Layers" /> Dataset assets
             </h2>
-            {dataset && <Badge value={dataset.evidence_kind} />}
           </div>
           <strong className="big-number">
             {dataset?.asset_count?.toLocaleString() ?? "—"}
@@ -76,10 +76,10 @@ export function Overview() {
           </div>
           <PageControls page={runs} label="inspection runs" />
           {runs.items.slice(0, 4).map((run) => (
-            <a
+            <button
               className="recent-row"
               key={run.id}
-              href={`#app/inspection/run/${run.id}`}
+              onClick={() => openInspectionGroup(run.id)}
             >
               <span>
                 <strong>
@@ -91,7 +91,7 @@ export function Overview() {
                 </small>
               </span>
               <Badge value={run.status} />
-            </a>
+            </button>
           ))}
           {!runs.items.length && !runs.loading && !runs.error && (
             <p>No recorded runs in this scope.</p>

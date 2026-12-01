@@ -32,7 +32,12 @@ function ImageOutcome({ id }: { id: string }) {
     <>
       <Badge value={row.status} />
       {row.result && (
-        <small>{row.result.detection_count} potential defects</small>
+        <small>
+          {row.result.detection_count}{" "}
+          {row.result.detection_count === 1
+            ? "potential defect"
+            : "potential defects"}
+        </small>
       )}
     </>
   );
@@ -43,10 +48,7 @@ export function UploadHistory() {
     <section>
       <header className="page-header">
         <h1>Uploaded images</h1>
-        <p>
-          Reopen an operational image to see its inspection attempts and
-          results.
-        </p>
+        <p>Choose a photograph to review its inspection results.</p>
       </header>
       <UploadRecords uploads={uploads} />
     </section>
@@ -77,7 +79,7 @@ export function UploadRecords({
       <h2>Image library</h2>
       <PageControls page={uploads} label="uploads" />
       {!uploads.loading && !uploads.error && !uploads.items.length && (
-        <p>No upload requests yet.</p>
+        <p>No images have been uploaded yet.</p>
       )}
       {uploads.items.length > 0 && (
         <>

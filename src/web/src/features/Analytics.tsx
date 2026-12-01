@@ -2,8 +2,9 @@ import { DefectDistribution } from "../components/DefectDistribution";
 import { useCallback, useState } from "react";
 import { api } from "../api/client";
 import type { Comparison, ContextSnapshot, InferenceRun } from "../api/types";
-import { Badge, ErrorState, LoadingState } from "../components/AsyncState";
+import { ErrorState, LoadingState } from "../components/AsyncState";
 import { ResearchMetrics } from "../components/ResearchMetrics";
+import { metricLabel, metricValue } from "../components/metricLabels";
 import { MetricGrid } from "../components/MetricGrid";
 
 import { usePage } from "../api/usePage";
@@ -85,7 +86,8 @@ function RunScopes({ datasetId }: { datasetId: string }) {
         >
           {runs.items.map((run) => (
             <option key={run.id} value={run.id}>
-              {run.expected_items} images ·{" "}
+              {run.expected_items}{" "}
+              {run.expected_items === 1 ? "image" : "images"} ·{" "}
               {new Date(run.created_at).toLocaleString()} · {run.status}
             </option>
           ))}
@@ -129,13 +131,16 @@ function ComparisonScope(scope: Scope) {
         >
           <option value="">No comparison</option>
           {right && !runs.items.some((run) => run.id === right.id) && (
-            <option value={right.id}>{right.id}</option>
+            <option value={right.id}>
+              {new Date(right.created_at).toLocaleString()} · {right.status}
+            </option>
           )}
           {runs.items
             .filter((run) => run.id !== left.id)
             .map((run) => (
               <option key={run.id} value={run.id}>
-                {run.expected_items} images ·{" "}
+                {run.expected_items}{" "}
+                {run.expected_items === 1 ? "image" : "images"} ·{" "}
                 {new Date(run.created_at).toLocaleString()} · {run.status}
               </option>
             ))}
@@ -221,14 +226,6 @@ function Snapshot({
       {error ? <ErrorState error={error} /> : null}
       {snapshot ? (
         <>
-          <details className="snapshot-identity">
-            <summary>Snapshot identity</summary>
-            <div className="evidence-banner">
-              <Badge value="immutable snapshot" />
-              <code>{snapshot.id}</code>
-              <span>SHA-256 {snapshot.payload_sha256}</span>
-            </div>
-          </details>
           {scoped.map((scope) => (
             <div className="panel" key={scope.role}>
               <div className="panel-heading">
@@ -237,9 +234,6 @@ function Snapshot({
                     ? "Comparison group"
                     : "Inspection summary"}
                 </h2>
-                <Badge
-                  value={String(scope.evidence.coverage.evidence_status)}
-                />
               </div>
               <MetricGrid metrics={scope.evidence.metrics} />
               <details>
@@ -250,40 +244,59 @@ function Snapshot({
           ))}
           {comparisons.length ? (
             <div className="panel">
-              <h2>Paired-run comparison</h2>
+              <h2>Inspection group comparison</h2>
               <div className="table-wrap">
                 <table>
                   <thead>
                     <tr>
                       <th>Metric</th>
-                      <th>Left</th>
-                      <th>Right</th>
-                      <th>Change (right − left)</th>
+                      <th>First group</th>
+                      <th>Second group</th>
+                      <th>Difference (second − first)</th>
                       <th>Relative change</th>
                       <th>Percentage points</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {comparisons.map((comparison) => (
-                      <tr key={comparison.metric_name}>
-                        <td>
-                          {comparison.metric_name.replaceAll("_", " ")} (
-                          {comparison.unit})
-                        </td>
-                        <td>{comparison.left.value ?? "Unavailable"}</td>
-                        <td>{comparison.right.value ?? "Unavailable"}</td>
-                        <td>{comparison.absolute_delta ?? "Unavailable"}</td>
-                        <td>
-                          {comparison.relative_delta === null
-                            ? comparison.relative_delta_reason?.replaceAll(
-                                "_",
-                                " ",
-                              )
-                            : `${(comparison.relative_delta * 100).toFixed(1)}%`}
-                        </td>
-                        <td>{comparison.percentage_point_delta ?? "—"}</td>
-                      </tr>
-                    ))}
+                    {comparisons
+                      .filter((comparison) =>
+                        metricLabel(comparison.metric_name),
+                      )
+                      .map((comparison) => (
+                        <tr key={comparison.metric_name}>
+                          <td>{metricLabel(comparison.metric_name)}</td>
+                          <td>
+                            {metricValue(
+                              comparison.left.value,
+                              comparison.unit,
+                            )}
+                          </td>
+                          <td>
+                            {metricValue(
+                              comparison.right.value,
+                              comparison.unit,
+                            )}
+                          </td>
+                          <td>
+                            {comparison.unit === "fraction" &&
+                            comparison.absolute_delta !== null
+                              ? metricValue(
+                                  comparison.absolute_delta * 100,
+                                  "percentage_points",
+                                )
+                              : metricValue(
+                                  comparison.absolute_delta,
+                                  comparison.unit,
+                                )}
+                          </td>
+                          <td>
+                            {comparison.relative_delta === null
+                              ? "Unavailable"
+                              : `${(comparison.relative_delta * 100).toFixed(1)}%`}
+                          </td>
+                          <td>{comparison.percentage_point_delta ?? "—"}</td>
+                        </tr>
+                      ))}
                   </tbody>
                 </table>
               </div>

@@ -23,7 +23,10 @@ export function DefectDistribution({ runId }: { runId?: string }) {
       <h2>
         <Icon name="ChartNoAxesColumn" /> Defect distribution
       </h2>
-      <p>Potential defects in the {images.items.length} images on this page.</p>
+      <p>
+        Potential defects in {images.items.length}{" "}
+        {images.items.length === 1 ? "image" : "images"} on this page.
+      </p>
       {classes.length > 0 && (
         <>
           <strong className="big-number">{total}</strong>

@@ -2,6 +2,7 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  envPrefix: "VITE_API_BASE_URL",
   plugins: [react()],
   server: {
     host: "127.0.0.1",

@@ -8,14 +8,9 @@ import { Landing } from "./features/Landing";
 import "./styles.css";
 
 const tokenKey = "visionq-operator-token";
-const devAccess =
-  import.meta.env.DEV && Boolean(import.meta.env.VITE_API_TOKEN);
-
 function Site() {
   const [hash, setHash] = useState(location.hash);
-  const [ready, setReady] = useState(
-    devAccess || Boolean(sessionStorage.getItem(tokenKey)),
-  );
+  const [ready, setReady] = useState(Boolean(sessionStorage.getItem(tokenKey)));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   useEffect(() => {
@@ -52,16 +47,12 @@ function Site() {
     return (
       <App
         route={hash.slice(5)}
-        onSignOut={
-          devAccess
-            ? undefined
-            : () => {
-                sessionStorage.removeItem(tokenKey);
-                setReady(false);
-                setError(null);
-                location.hash = "";
-              }
-        }
+        onSignOut={() => {
+          sessionStorage.removeItem(tokenKey);
+          setReady(false);
+          setError(null);
+          location.hash = "";
+        }}
       />
     );
   return (

@@ -49,6 +49,6 @@ describe("metric evidence formatting", () => {
     );
 
     expect(screen.getByText("Potential defect regions")).toBeInTheDocument();
-    expect(screen.getByText("Processed: 10")).toBeInTheDocument();
+    expect(screen.getByText("Processed images: 10")).toBeInTheDocument();
   });
 });

@@ -68,6 +68,34 @@ async function main() {
         await page.evaluate(async () => {
           await document.fonts.ready;
         });
+        if (!label.startsWith("before-")) {
+          assert.equal(
+            await page.locator("pre, code").count(),
+            0,
+            label + " raw renderer",
+          );
+          const copy = await page
+            .locator("body")
+            .evaluate((body) =>
+              [
+                body.textContent,
+                ...Array.from(
+                  body.querySelectorAll("[aria-label],[title],[placeholder]"),
+                  (node) =>
+                    [
+                      node.getAttribute("aria-label"),
+                      node.getAttribute("title"),
+                      node.getAttribute("placeholder"),
+                    ].join(" "),
+                ),
+              ].join(" "),
+            );
+          assert.doesNotMatch(
+            copy,
+            /[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}|[0-9a-f]{64}|SHA-?256|checkpoint|snapshot identity|coordinates|technical details|advanced run lookup|inference run ID|tool trace|unverified model output|read_metrics|development-fixture|ssh operator|SIMULATED_PRIVATE/i,
+            label,
+          );
+        }
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - innerWidth,
         );
@@ -144,7 +172,9 @@ async function main() {
       await see(page.getByLabel("Operator token"));
       await page.getByLabel("Operator token").fill("invalid-fixture");
       await button("Continue to dashboard").click();
-      await see(page.getByText("Invalid operator token"));
+      await see(
+        page.getByText("Access was denied. Check your operator token."),
+      );
       await shot("access");
       await page.getByLabel("Operator token").fill("visitor-fixture");
       await button("Continue to dashboard").click();
@@ -196,24 +226,56 @@ async function main() {
       await see(page.getByText("Inspection could not finish. Try again."));
       await shot("failed-inspection");
       await button("Inspect image").click();
-      await see(
-        page.getByLabel("Detection boxes in original image coordinates"),
-      );
+      await see(page.getByLabel("Marked defect regions"));
       await button("Hide detection boxes").click();
-      assert.equal(
-        await page
-          .getByLabel("Detection boxes in original image coordinates")
-          .count(),
-        0,
-      );
+      assert.equal(await page.getByLabel("Marked defect regions").count(), 0);
       await button("Show detection boxes").click();
+      const photoDigest = async () => {
+        const photo = page.getByAltText("Inspection photograph");
+        await see(photo);
+        return photo.evaluate(async (img) => {
+          await img.decode();
+          const bytes = await (await fetch(img.src)).arrayBuffer();
+          return Array.from(
+            new Uint8Array(await crypto.subtle.digest("SHA-256", bytes)),
+            (b) => b.toString(16).padStart(2, "0"),
+          ).join("");
+        });
+      };
+      assert.equal(await photoDigest(), state.uploads[0].content_sha256);
+      assert.equal(state.uploads.length, 1);
+      await button("View saved annotation").click();
+      await see(page.getByText("Saved annotated image"));
+      await button("Hide detection boxes").click();
+      await button("Show detection boxes").click();
+      await see(page.getByLabel("Marked defect regions"));
       await shot("result");
       await button("Inspect another image").click();
-      await page
-        .locator(".file-drop")
-        .dispatchEvent("drop", { dataTransfer: transfer });
+      const second = await page.evaluate(async () => {
+        const img = new Image();
+        img.src = "/surface-study.webp";
+        await img.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = 320;
+        canvas.height = 240;
+        canvas.getContext("2d").drawImage(img, 0, 0, 320, 240);
+        return canvas.toDataURL("image/png").split(",")[1];
+      });
+      await input.setInputFiles({
+        name: "sheet-section.png",
+        mimeType: "image/png",
+        buffer: Buffer.from(second, "base64"),
+      });
       await button("Inspect image").click();
       await see(page.getByText(/No defects detected in this image/));
+      await see(page.getByText("sheet-section.png", { exact: true }));
+      assert.equal(await photoDigest(), state.uploads[0].content_sha256);
+      assert.notEqual(
+        state.uploads[0].content_sha256,
+        state.uploads[1].content_sha256,
+      );
+      assert.equal(await page.getByText(/review the marked areas/i).count(), 0);
+      assert.equal(await button("Hide detection boxes").count(), 0);
       await shot("zero-detections");
       await link("AI Assistant").click();
       await see(page.getByText("What would you like to explore?"));
@@ -221,7 +283,7 @@ async function main() {
       await button(question).click();
       await button("Send question").click();
       await see(page.getByText("Retrieving the answer and its evidence…"));
-      await see(page.getByText(/Source: Fixture inspection guide/));
+      await see(page.getByText(/Source: Surface inspection guide/));
       assert.equal(await page.locator("pre:visible").count(), 0);
       await shot("verified-partial");
       await link("History").click();
@@ -238,25 +300,39 @@ async function main() {
       await see(page.getByText("No runs match these filters."));
       await page.getByRole("combobox", { name: /^Status/ }).selectOption("");
       await button("Reopen inspection").click();
-      await see(page.getByLabel("Image with 3 persisted detections"));
+      await see(page.getByLabel("Marked defect regions"));
+      assert.equal(new URL(page.url()).hash, "#app/inspection/run");
+      await page.reload();
+      await see(page.getByLabel("Marked defect regions"));
       await shot("stored-run");
       await link("History").click();
       await see(page.getByText("0 potential defects"));
       await shot("image-library");
-      await button("surface-sample.png").click();
+      await button("sheet-section.png").click();
       await see(page.getByText(/No defects detected in this image/));
+      assert.equal(await photoDigest(), state.uploads[0].content_sha256);
+      await button("← Back to images").click();
+      await button("surface-sample.png").click();
+      await see(page.getByLabel("Marked defect regions"));
+      assert.equal(await photoDigest(), state.uploads[1].content_sha256);
       await shot("uploaded-history");
       await link("Saved answers").click();
       await shot("answer-library");
       await button(question).click();
-      await see(page.getByText(/Source: Fixture inspection guide/));
+      await see(page.getByText(/Source: Surface inspection guide/));
       await shot("saved-answer");
       await link("Analytics").click();
       await see(button("View analytics"));
       await button("View analytics").click();
-      await see(page.getByText("Fixture snapshot unavailable"));
+      await see(
+        page.getByText("The request could not be completed. Please try again."),
+      );
       await button("View analytics").click();
       await see(page.getByText("Processing coverage"));
+      await page
+        .getByText("Model evaluation performance", { exact: true })
+        .click();
+      await see(page.getByText("Detection accuracy · Sample data"));
       await shot("analytics");
       await link("Dataset quality").click();
       await see(page.getByText("Image groups"));

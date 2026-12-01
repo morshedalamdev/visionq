@@ -1,4 +1,5 @@
 // Browser-only synthetic responses. Never import these into the application.
+const { createHash, randomUUID } = require("node:crypto");
 const path = require("node:path");
 const date = "2026-11-28T09:00:00Z";
 const digest = "a".repeat(64);
@@ -19,7 +20,7 @@ const [
 ] = ids;
 const dataset = {
   id: datasetId,
-  dataset_name: "Surface study · fixture",
+  dataset_name: "Steel surface study (sample)",
   version: 1,
   evidence_kind: "synthetic",
   asset_count: 12,
@@ -76,7 +77,7 @@ const answer = {
   evidence: {
     question,
     bundle: {
-      evidence_kind: "development-fixture",
+      evidence_kind: "restricted-local",
       trace: [{ tool: "read_metrics" }],
     },
   },
@@ -92,26 +93,13 @@ const answer = {
         {
           excerpt: "Surface markings require operator review.",
           citation: {
-            title: "Fixture inspection guide",
+            title: "Surface inspection guide",
             section_title: "Review",
           },
         },
       ],
     },
   },
-};
-const upload = {
-  id: uploadId,
-  original_filename: "surface-sample.png",
-  status: "ready",
-  inference_state: "not_started",
-  width: 960,
-  height: 640,
-  byte_count: 6400,
-  media_type: "image/png",
-  content_sha256: digest,
-  created_at: date,
-  updated_at: date,
 };
 const metrics = [
   ["batch_image_count", 1],
@@ -130,7 +118,32 @@ const list = (items) => ({
   items,
   page: { limit: 100, offset: 0, has_more: false },
 });
+// The review stores the exact uploaded bytes. Only detector findings are simulated.
+function imageSize(data, type) {
+  if (
+    type === "image/png" &&
+    data.length >= 24 &&
+    data.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+  )
+    return [data.readUInt32BE(16), data.readUInt32BE(20)];
+  if (type === "image/jpeg" && data[0] === 255 && data[1] === 216) {
+    for (let i = 2; i + 9 < data.length && data[i] === 255; ) {
+      const marker = data[i + 1],
+        length = data.readUInt16BE(i + 2);
+      if (
+        [
+          192, 193, 194, 195, 197, 198, 199, 201, 202, 203, 205, 206, 207,
+        ].includes(marker)
+      )
+        return [data.readUInt16BE(i + 7), data.readUInt16BE(i + 5)];
+      if (length < 2) break;
+      i += length + 2;
+    }
+  }
+  return null;
+}
 function fixture(dist, { exerciseFailures = false } = {}) {
+  const files = new Map();
   const state = {
     calls: 0,
     unexpected: [],
@@ -156,7 +169,7 @@ function fixture(dist, { exerciseFailures = false } = {}) {
         splits: { train: 8, validation: 2, test: 2 },
         quality_by_rule: [
           {
-            rule_id: "Image dimensions",
+            rule_id: "DQ06",
             severity: "warning",
             count: 1,
             asset_count: 1,
@@ -183,54 +196,118 @@ function fixture(dist, { exerciseFailures = false } = {}) {
         default_model_id: modelId,
       });
     if (p === "/app/uploads" && post) {
-      state.uploads = [upload];
-      return json(upload);
+      const bytes = req.postDataBuffer();
+      if (!bytes || bytes.length > 20_010_000)
+        return json({ detail: "Image too large" }, 413);
+      const form = await new Response(bytes, {
+        headers: { "Content-Type": req.headers()["content-type"] },
+      }).formData();
+      const file = form.get("file");
+      if (!file || !["image/png", "image/jpeg"].includes(file.type))
+        return json({ detail: "Unsupported image" }, 422);
+      const data = Buffer.from(await file.arrayBuffer());
+      const size = imageSize(data, file.type);
+      if (!size) return json({ detail: "Invalid image" }, 422);
+      if (state.uploads.length >= 25)
+        return json(
+          { detail: "Restart the local review to clear its sample library" },
+          409,
+        );
+      const id = randomUUID();
+      const record = {
+        id,
+        original_filename: file.name,
+        width: size[0],
+        height: size[1],
+        media_type: file.type,
+        byte_count: data.length,
+        content_sha256: createHash("sha256").update(data).digest("hex"),
+        created_at: new Date().toISOString(),
+        status: "ready",
+        inference_state: "not_started",
+        dataset_version_id: null,
+        batch_id: null,
+        artifact_url: "/app/uploads/" + id + "/image",
+        failure_reason: null,
+      };
+      state.uploads.unshift(record);
+      files.set(id, data);
+      return json(record);
     }
-    if (p === "/app/uploads") return json(list(state.uploads));
-    if (p === "/app/inspections/" + uploadId)
-      return json({ items: state.records });
-    if (p === "/app/inspections/" + uploadId + "/" + modelId && post) {
-      state.attempt++;
-      const failed = exerciseFailures && state.attempt === 1,
-        zero = exerciseFailures && state.attempt === 3;
-      state.records = [
-        {
-          id: inspectionId,
+    if (p === "/app/uploads") {
+      const offset = Number(u.searchParams.get("offset") || 0),
+        limit = Number(u.searchParams.get("limit") || 100);
+      return json({
+        items: state.uploads.slice(offset, offset + limit),
+        page: {
+          offset,
+          limit,
+          has_more: state.uploads.length > offset + limit,
+        },
+      });
+    }
+    if (p === "/app/artifacts/sample")
+      return route.fulfill({ path: path.join(dist, "surface-study.webp") });
+    const parts = p.split("/");
+    const upload = state.uploads.find((item) => item.id === parts[3]);
+    if (upload && parts[2] === "uploads" && parts[4] === "image")
+      return route.fulfill({
+        body: files.get(upload.id),
+        contentType: upload.media_type,
+      });
+    if (upload && parts[2] === "inspections") {
+      const saved = state.records.find((item) => item.upload_id === upload.id);
+      if (!parts[4]) return json({ items: saved ? [saved] : [] });
+      if (parts[4] === modelId && post) {
+        if (saved?.status === "succeeded") return json(saved);
+        state.attempt++;
+        const failed = exerciseFailures && state.attempt === 1,
+          zero = exerciseFailures && state.attempt === 3;
+        const box = [
+          0.36 * upload.width,
+          0.34 * upload.height,
+          0.65 * upload.width,
+          0.66 * upload.height,
+        ];
+        const row = {
+          id: saved?.id || randomUUID(),
+          upload_id: upload.id,
           model_id: modelId,
           status: failed ? "failed" : "succeeded",
-          attempts: state.attempt,
-          last_error: failed ? "Fixture detector timed out" : null,
+          attempts: (saved?.attempts || 0) + 1,
+          last_error: failed ? "Simulated detector timeout" : null,
           provenance: { checkpoint_sha256: digest },
           result: failed
             ? null
             : {
                 detection_count: zero ? 0 : 1,
-                detections: zero
-                  ? []
-                  : [{ cls: 5, conf: 0.84, box: [345, 215, 625, 425] }],
+                detections: zero ? [] : [{ cls: 5, conf: 0.84, box }],
               },
-        },
-      ];
-      return failed
-        ? json({ detail: "Inspection could not finish. Try again." }, 503)
-        : json({ items: state.records });
+        };
+        state.records = [
+          row,
+          ...state.records.filter((item) => item.upload_id !== upload.id),
+        ];
+        return failed
+          ? json({ detail: "Simulated timeout" }, 503)
+          : json({ items: [row] });
+      }
+      if (parts[4] === "overlay" && parts[5] === saved?.id && saved?.result) {
+        const rects = saved.result.detections
+          .map(
+            ({ box: [x, y, x2, y2] }) =>
+              `<rect x="${x}" y="${y}" width="${x2 - x}" height="${y2 - y}" fill="none" stroke="red" stroke-width="3"/>`,
+          )
+          .join("");
+        return route.fulfill({
+          contentType: "image/svg+xml",
+          body: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${upload.width} ${upload.height}" width="${upload.width}" height="${upload.height}"><image width="100%" height="100%" href="data:${upload.media_type};base64,${files.get(upload.id).toString("base64")}"/>${rects}</svg>`,
+        });
+      }
     }
-    if (
-      p.startsWith("/app/inspections/" + uploadId + "/overlay/") &&
-      state.records[0]?.result?.detection_count
-    )
-      return route.fulfill({
-        path: path.join(__dirname, "sample-overlay.webp"),
-      });
-    if (
-      p === "/app/artifacts/sample" ||
-      p === "/app/uploads/" + uploadId + "/image" ||
-      p.startsWith("/app/inspections/" + uploadId + "/overlay/")
-    )
-      return route.fulfill({ path: path.join(dist, "surface-study.webp") });
     if (p === "/agent/questions")
       return json({
-        evidence_kind: "development-fixture",
+        evidence_kind: "restricted-local",
         questions: [{ id: "study", question }],
       });
     if (p === "/agent/answers" && post) {
@@ -266,7 +343,34 @@ function fixture(dist, { exerciseFailures = false } = {}) {
           scope_set: [
             {
               role: "primary",
-              evidence: { coverage: { evidence_status: "synthetic" }, metrics },
+              evidence: {
+                coverage: { evidence_status: "synthetic" },
+                metrics,
+                evaluation_links: {
+                  available: true,
+                  scope: "SIMULATED_PRIVATE",
+                  items: [
+                    {
+                      sha256: digest,
+                      kind: "evaluation",
+                      evidence_class: "synthetic-development",
+                      selection: {},
+                      limitations: [],
+                      results: {
+                        ap_evaluation: { map50: 0.7, map50_95: 0.5 },
+                        coverage: { evaluated_images: 10 },
+                        operating_evaluation: {
+                          result: {
+                            micro: { precision: 0.75, recall: 0.6, f1: 2 / 3 },
+                            macro_f1: 0.6,
+                          },
+                        },
+                        environment: { host: "SIMULATED_PRIVATE" },
+                      },
+                    },
+                  ],
+                },
+              },
             },
           ],
         },

@@ -11,7 +11,6 @@ vi.mock("../api/client", () => ({
     batches: vi.fn().mockResolvedValue({ items: [], page: {} }),
     runs: vi.fn().mockResolvedValue({ items: [], page: {} }),
     uploads: vi.fn().mockResolvedValue({ items: [], page: {} }),
-    agentFixture: vi.fn().mockResolvedValue(null),
   },
 }));
 
@@ -24,7 +23,7 @@ describe("VisionQ app", () => {
       screen.getByRole("heading", { name: "Dataset quality" }),
     ).toBeInTheDocument();
     expect(
-      await screen.findByText("No dataset versions are persisted yet."),
+      await screen.findByText("No research image collections are available yet."),
     ).toBeInTheDocument();
   });
 });

@@ -23,31 +23,47 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     const url = new URL(req.url, origin);
-    const send = async ({ json, status = 200, path: file }) => {
-      let body = file ? await fs.readFile(file) : JSON.stringify(json);
+    const send = async ({
+      json,
+      status = 200,
+      path: file,
+      body: raw,
+      contentType,
+    }) => {
+      let body = file ? await fs.readFile(file) : (raw ?? JSON.stringify(json));
       if (file?.endsWith("index.html"))
         body = body
           .toString()
           .replace(
             "<body>",
-            '<body><aside style="text-align:center;background:#fff2d5;color:#513500;padding:6px">Local demo · Inspection results replay a sample steel image.</aside>',
+            '<body><aside style="text-align:center;background:#fff2d5;color:#513500;padding:6px">Local demo · Photos stay in memory until this preview restarts. Findings and answers are simulated.</aside>',
           );
       res
         .writeHead(status, {
           "Content-Type": file
             ? mime[path.extname(file)] || "application/octet-stream"
-            : "application/json",
+            : (contentType ?? "application/json"),
           "Cache-Control": "no-store",
         })
         .end(body);
     };
     if (url.pathname.startsWith("/api/")) {
-      req.resume();
+      const chunks = [];
+      let length = 0;
+      for await (const chunk of req) {
+        length += chunk.length;
+        if (length > 20_010_000) {
+          res.writeHead(413).end();
+          return;
+        }
+        chunks.push(chunk);
+      }
       await respond({
         request: () => ({
           url: () => url.href,
           method: () => req.method,
           headers: () => req.headers,
+          postDataBuffer: () => Buffer.concat(chunks),
         }),
         fulfill: send,
       });

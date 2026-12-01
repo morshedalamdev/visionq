@@ -36,7 +36,11 @@ export function History({ onInspect }: { onInspect: (runId: string) => void }) {
 
   const visible = runs.items
     .filter((run) =>
-      [run.id, run.architecture, run.status, run.evidence_kind].some((value) =>
+      [
+        new Date(run.created_at).toLocaleDateString(),
+        run.architecture,
+        run.status,
+      ].some((value) =>
         value?.toLowerCase().includes(search.trim().toLowerCase()),
       ),
     )
@@ -71,7 +75,7 @@ export function History({ onInspect }: { onInspect: (runId: string) => void }) {
               <option value="">All datasets</option>
               {datasetId &&
                 !datasets.items.some((item) => item.id === datasetId) && (
-                  <option value={datasetId}>{datasetId}</option>
+                  <option value={datasetId}>Selected dataset</option>
                 )}
               {datasets.items.map((d) => (
                 <option key={d.id} value={d.id}>
@@ -89,7 +93,7 @@ export function History({ onInspect }: { onInspect: (runId: string) => void }) {
               <option value="">All batches</option>
               {batchId &&
                 !batches.items.some((item) => item.id === batchId) && (
-                  <option value={batchId}>{batchId}</option>
+                  <option value={batchId}>Selected batch</option>
                 )}
               {batches.items.map((b) => (
                 <option key={b.id} value={b.id}>
@@ -121,13 +125,13 @@ export function History({ onInspect }: { onInspect: (runId: string) => void }) {
               <option value="">All models</option>
               {modelId &&
                 !runs.items.some((run) => run.model_id === modelId) && (
-                  <option value={modelId}>{modelId}</option>
+                  <option value={modelId}>Selected model</option>
                 )}
               {Array.from(
                 new Map(runs.items.map((run) => [run.model_id, run])).values(),
               ).map((run) => (
                 <option key={run.model_id} value={run.model_id}>
-                  {run.model_id.slice(0, 8)} · {run.architecture}
+                  {run.architecture}
                 </option>
               ))}
             </select>
@@ -161,7 +165,7 @@ export function History({ onInspect }: { onInspect: (runId: string) => void }) {
             <input
               type="search"
               value={search}
-              placeholder="Run, model or status"
+              placeholder="Date, model or status"
               onChange={(e) => setSearch(e.target.value)}
             />
           </label>
@@ -191,7 +195,6 @@ export function History({ onInspect }: { onInspect: (runId: string) => void }) {
                 <tr key={run.id}>
                   <td>
                     <h2>{run.expected_items}-image inspection</h2>
-                    <Badge value={run.evidence_kind} />
                   </td>
 
                   <td>

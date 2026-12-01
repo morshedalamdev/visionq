@@ -1,3 +1,4 @@
+import { openInspectionGroup } from "./inspectionNavigation";
 import { useEffect } from "react";
 import { Layout, destinations } from "./components/Layout";
 import { Overview } from "./features/Overview";
@@ -34,6 +35,13 @@ export default function App({
   onSignOut?: () => void;
 }) {
   const [page, section, id] = route.split("/");
+  // Keep previously bookmarked links usable while giving the open group a clean address.
+  useEffect(() => {
+    if (page === "inspection" && section === "run" && id) {
+      history.replaceState({ inspectionGroup: id }, "", "#app/inspection/run");
+    }
+  }, [page, section, id]);
+  const groupId: string | undefined = id || history.state?.inspectionGroup;
   const view = destinations.find(([key]) => key === page)?.[0] ?? "overview";
   useEffect(() => {
     document.title = `${destinations.find(([key]) => key === view)?.[1]} · VisionQ`;
@@ -45,7 +53,7 @@ export default function App({
       {view === "inspection" && (
         <>
           {section === "run" ? (
-            <Inspection key={id} initialRunId={id} />
+            <Inspection key={groupId} initialRunId={groupId} />
           ) : (
             <Upload />
           )}
@@ -83,11 +91,7 @@ export default function App({
               <AgentAnswers historyOnly />
             </>
           ) : (
-            <History
-              onInspect={(run) => {
-                location.hash = `app/inspection/run/${encodeURIComponent(run)}`;
-              }}
-            />
+            <History onInspect={openInspectionGroup} />
           )}
         </>
       )}
