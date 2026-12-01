@@ -1,8 +1,8 @@
 # VisionQ thesis project documentation
 
-Updated 30 November 2026. The private Azure application-only agent and the
+Updated 1 December 2026. The private Azure application-only agent and the
 recovered local detector overlay passed the final manual demonstration checks.
-M5 real-data research acceptance remains pending. The disconnected dual-model
+M5 is formally closed as an executed but inconclusive comparative experiment under six accepted exceptions; see the [held-out results](operations/m5t4-heldout-results.md). It does not validate the research hypothesis. The disconnected dual-model
 recovery test is deferred until after the defense and remains outstanding.
 See the [defense runbook](operations/defense-demo.md), [current project state](agent/PROJECT_STATE.md)
 and [task evidence](agent/TASK_LOG.md).

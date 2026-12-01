@@ -279,8 +279,9 @@ defense December 3 at 09:00 China time. No mandatory release freeze is imposed.
 | M3 | Closed; detector, evaluation and traceable inference accepted | Preserve frozen evidence; operational images are not new research results |
 | M4 | Closed; analytics, RAG, MCP and dashboard integrated | New presentation enhancements are optional; unavailable evaluation values must not become invented accuracy |
 | M5.T1 | Closed; bounded agent and persisted evidence accepted | No reopening |
-| M5.T2–T3 | Locally complete under progression exception | Remote/research acceptance pending; preserve same-draft B1/B2/P methodology |
-| M5.T4 | Synthetic experiment/reporting infrastructure verified | Real-data rights clearance, frozen execution profile, actual arms, grading, paired analysis and formal research acceptance pending |
+| M5.T2 | Closed 1 December 2026: benchmark prepared and frozen | Preserve gold, hashes and same-draft B1/B2/P methodology |
+| M5.T3 | Closed 1 December 2026: comparative development verification; freeze identity incomplete (accepted exception) | Do not promote research planner/runner changes automatically |
+| M5.T4 | Closed 1 December 2026 as **executed but inconclusive**; results do not establish P superiority or verifier effectiveness | Six accepted exceptions in [m5t4-heldout-results.md](../operations/m5t4-heldout-results.md); not validation of the research hypothesis; no reruns |
 | M6.T1 | Integration, hybrid recovery, rollback, access isolation and operational inspection accepted | Latest Azure browser check remains pending; resource/cost/deallocation evidence needs final ledger reconciliation, not a new deployment feature |
 | M6.T2 | Earlier module notes available; assembled thesis draft not established by reviewed repository records | Subsequent task: complete report, distinguish measured results and pending study; do not fabricate results |
 | M6.T3 | No final citation/figure/proofreading gate established | Subsequent task after draft: trace figures, reproducibility appendix, citation audit, review and disclosed unavailable feedback |

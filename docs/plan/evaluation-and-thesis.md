@@ -104,6 +104,10 @@ Include SQL-injection-like strings in filters, attempts to request write tools, 
 
 Also change a live run/quality record between two tool calls and confirm that both still return the question's original snapshot. Test same-asset records in different dataset versions and repeated inference runs, explicit left/right run selection in comparisons, and API evidence-persistence failure. A failed persistence step must not publish a successful unaudited answer.
 
+### Recorded outcome of Experiment C (1 December 2026)
+
+The frozen held-out run (48 questions; 46-question sensitivity set) was executed and graded. Outcome: **executed but inconclusive**. Execution limits (a 2048-token context, a 120 s deadline on CPU FP32, evidence-shape errors) prevented a valid B1/B2/P comparison. P processed 14 B2 drafts, all abstentions, so verification and repair effectiveness could not be evaluated, and the results do not establish that P outperforms B1 or B2. The development goals above were not met on held-out data and are reported as a finding, not tuned away. Statistics, failure classification, six accepted exceptions (including single-author, AI-assisted, non-blinded grading) and recommendations: [m5t4-heldout-results.md](../operations/m5t4-heldout-results.md) and [m5t4-thesis-tables.md](../operations/m5t4-thesis-tables.md).
+
 ## Evidence artifacts to retain
 
 Under versioned run directories save manifests/configs, environment/locks, metrics JSON/CSV, model/checkpoint hashes, per-image predictions, error examples, question records, gold labels, original and checked LLM drafts, tool traces, evidence bundles, timing/resource logs and analysis scripts. Keep source data and large artifacts outside Git with acquisition/rebuild instructions. Preserve exact final report figure data and generation commands. Label fixtures, simulated batches and demonstration responses explicitly.
