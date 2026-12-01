@@ -3,7 +3,8 @@ import type { Metric } from "../api/types";
 export function displayMetric(metric: Metric): string {
   if (metric.value === null) return "Unavailable";
   if (metric.unit === "fraction") return `${(metric.value * 100).toFixed(1)}%`;
-  if (metric.value_type && (metric.value_type === "integer")) return String(metric.value);
+  if (metric.value_type && metric.value_type === "integer")
+    return String(metric.value);
   return Number.isInteger(metric.value)
     ? String(metric.value)
     : metric.value.toFixed(3);
@@ -31,6 +32,16 @@ export function MetricGrid({ metrics }: { metrics: Metric[] }) {
         <article className="metric-card" key={metric.metric_name}>
           <small>{labels[metric.metric_name] ?? metric.metric_name}</small>
           <strong>{displayMetric(metric)}</strong>
+          {metric.unit === "fraction" &&
+            metric.value !== null &&
+            metric.value >= 0 &&
+            metric.value <= 1 && (
+              <progress
+                max={1}
+                value={metric.value}
+                aria-label={labels[metric.metric_name] ?? metric.metric_name}
+              />
+            )}
           <span>
             {metric.denominator_name
               ? `${labels[metric.denominator_name] ?? metric.denominator_name}: ${metric.denominator_value}`

@@ -127,6 +127,7 @@ it("preserves each batch in a paired comparison and clears evidence when the pri
   await waitFor(() => expect(right.querySelector('option[value="second-run"]')).toBeTruthy());
   fireEvent.change(right, { target: { value: second.id } });
   fireEvent.click(screen.getByRole("button", { name: "Capture snapshot" }));
+  fireEvent.click(await screen.findByText("Snapshot identity"));
   expect(await screen.findByText("snapshot-one")).toBeVisible();
   expect(await screen.findByText("-25.0%")).toBeVisible();
   fireEvent.change(screen.getByLabelText("Primary / left run"), { target: { value: second.id } });
