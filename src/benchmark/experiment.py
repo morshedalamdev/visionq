@@ -61,6 +61,92 @@ async def run_development(
         for s in scopes
     ):
         raise ValueError("development execution requires synthetic dataset scopes")
+    return await _run_pair(
+        snapshot,
+        question_id,
+        question,
+        generator,
+        tools,
+        results,
+        model=model,
+        revision=revision,
+        evidence_kind="development-fixture",
+    )
+
+
+async def run_held_out(
+    snapshot,
+    question_id,
+    question,
+    generator,
+    tools,
+    results,
+    *,
+    manifest_path,
+    manifest_sha256,
+    execution_profile_sha256,
+):
+    """Validate the offline freeze before calling either arm of a scheduled trial."""
+    from analytics.metrics import content_sha256
+
+    raw = Path(manifest_path).read_bytes()
+    if hashlib.sha256(raw).hexdigest() != manifest_sha256:
+        raise ValueError("experiment manifest checksum mismatch")
+    manifest = json.loads(raw)
+    expected = {f"T{i:02}" for i in range(1, 49)}
+    if (
+        manifest["format"] != "visionq-private-study-freeze-v1"
+        or manifest["execution_profile_sha256"] != execution_profile_sha256
+        or not manifest["development_verified"]
+        or set(manifest["questions"]) != expected
+        or question_id not in expected
+        or (generator.model, generator.revision)
+        != (manifest["model"], manifest["revision"])
+    ):
+        raise ValueError("run is outside the frozen experiment profile or schedule")
+    item = manifest["questions"][question_id]
+    pin = snapshot["payload"]["pinned_retrieval"]
+    if (
+        item["text_sha256"] != hashlib.sha256(question.encode()).hexdigest()
+        or str(snapshot["id"]) != item["snapshot_id"]
+        or content_sha256(snapshot["payload"]) != item["snapshot_sha256"]
+        or snapshot["payload_sha256"] != item["snapshot_sha256"]
+        or pin["retrieval_index_id"] != manifest["retrieval_index_id"]
+        or pin["corpus_version_id"] != manifest["corpus_version_id"]
+        or not snapshot["payload"]["scope_set"]
+        or any(
+            s["evidence"]["provenance"]["dataset"]["evidence_kind"] != "released"
+            for s in snapshot["payload"]["scope_set"]
+        )
+    ):
+        raise ValueError("held-out question or evidence differs from freeze")
+    return await _run_pair(
+        snapshot,
+        question_id,
+        question,
+        generator,
+        tools,
+        results,
+        model=generator.model,
+        revision=generator.revision,
+        evidence_kind="study-release",
+        freeze_sha256=manifest_sha256,
+    )
+
+
+async def _run_pair(
+    snapshot,
+    question_id,
+    question,
+    generator,
+    tools,
+    results,
+    *,
+    model,
+    revision,
+    evidence_kind,
+    freeze_sha256=None,
+):
     pin = snapshot["payload"]["pinned_retrieval"]
     if not pin:
         raise ValueError("shared retrieval index required")
@@ -71,6 +157,7 @@ async def run_development(
         "protocol",
         {
             **base,
+            **({"freeze_sha256": freeze_sha256} if freeze_sha256 else {}),
             "model": model,
             "revision": revision,
             "snapshot": snapshot["id"],
@@ -117,9 +204,7 @@ async def run_development(
                         "B2.plan",
                         {"raw": generated.raw_content, "plan": plan.model_dump()},
                     )
-                bundle = await collect(
-                    snapshot, plan, question, tools, "development-fixture"
-                )
+                bundle = await collect(snapshot, plan, question, tools, evidence_kind)
                 evidence_hash = results.append(
                     run, arm + ".evidence", bundle.model_dump()
                 )

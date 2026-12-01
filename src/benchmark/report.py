@@ -37,7 +37,7 @@ def grade_trial(store, run, reviews):
     store.append(run, "paired.grades", scores)
 
 
-def report(path):
+def report(path, *, held_out=False):
     store = Results(path)
     with sqlite3.connect(path) as db:
         runs = [
@@ -53,6 +53,27 @@ def report(path):
         protocol, _ = store.read(run, "protocol")
         grades, _ = store.read(run, "paired.grades")
         by_question[protocol["question_id"]].append(grades)
+    if held_out:
+        scheduled = {f"T{i:02}" for i in range(1, 49)}
+        if set(by_question) != scheduled or any(
+            len(rows) != 1 for rows in by_question.values()
+        ):
+            raise ValueError(
+                "held-out report requires exactly one graded trial per scheduled question"
+            )
+        ordered = {qid: by_question[qid] for qid in sorted(scheduled)}
+        sensitivity = {
+            qid: rows for qid, rows in ordered.items() if qid not in {"T03", "T46"}
+        }
+        return {
+            "primary": _summarize(ordered, "held-out primary"),
+            "sensitivity": _summarize(sensitivity, "held-out sensitivity"),
+            "sensitivity_exclusions": ["T03", "T46"],
+        }
+    return _summarize(by_question, "synthetic development fixture")
+
+
+def _summarize(by_question, classification):
     rates = {}
     for arm in CONDITIONS:
         records = [g[arm]["grade"] for repeats in by_question.values() for g in repeats]
@@ -95,9 +116,9 @@ def report(path):
             "question_bootstrap_95": [samples[24], samples[974]],
         }
     return {
-        "classification": "synthetic development fixture",
+        "classification": classification,
         "questions": len(by_question),
-        "trials": len(runs),
+        "trials": sum(map(len, by_question.values())),
         "conditions": rates,
         "paired": comparisons,
     }
@@ -106,7 +127,9 @@ def report(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("database", type=Path)
-    print(json.dumps(report(parser.parse_args().database), indent=2))
+    parser.add_argument("--held-out", action="store_true")
+    args = parser.parse_args()
+    print(json.dumps(report(args.database, held_out=args.held_out), indent=2))
 
 
 def grade_answer(
