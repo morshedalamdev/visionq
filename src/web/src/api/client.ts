@@ -32,7 +32,7 @@ async function request(
   if (!token) {
     throw new ApiError(401, "Enter an operator token to access the dashboard.");
   }
-  const response = await fetch(`${baseUrl}${path}`, {
+  const response = await fetch(`${baseUrl}/operator${path}`, {
     ...init,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -54,9 +54,6 @@ export type InspectionRecord = {
   upload_id: string;
   model_id: string;
   status: string;
-  attempts: number;
-  last_error: string | null;
-  provenance: { checkpoint_sha256: string };
   result: {
     detection_count: number;
     detections: { cls: number; conf: number; box: number[] }[];
@@ -87,7 +84,7 @@ export const api = {
 
   agentQuestions: () =>
     getJson<{
-      evidence_kind: string;
+      evidence_kind?: string;
       questions: { id: string; question: string; evidence_kind?: string }[];
     }>("/agent/questions"),
   agentHistory: () =>

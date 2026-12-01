@@ -26,7 +26,7 @@ def png_bytes(size=(18, 12)):
 def dashboard_client(engine, artifact_root: Path):
     app = create_app(
         engine=engine,
-        analytics_api_token="dashboard-secret",
+        evidence_api_token="dashboard-secret",
         artifact_root=artifact_root,
     )
     return TestClient(app), {"Authorization": "Bearer dashboard-secret"}

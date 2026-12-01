@@ -51,7 +51,6 @@ it("explains abstention and resets the conversation without generating another a
     .mockResolvedValueOnce({ items: [] });
   vi.mocked(api.agentAnswer).mockResolvedValueOnce({
     id: "abstention",
-    evidence_sha256: "fixture",
     evidence: {
       question: "What can be established?",
       bundle: { evidence_kind: "application-only" },
@@ -93,7 +92,6 @@ it("keeps verified numeric scope and denominator while withholding private passa
   });
   vi.mocked(api.agentAnswer).mockResolvedValueOnce({
     id: "private-id",
-    evidence_sha256: "private-hash",
     evidence: {
       question: "What did the inspection find?",
       bundle: { evidence_kind: "application-only" },

@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy.engine import Engine
 
-from api.analytics import engine_for, require_token
+from api.analytics import engine_for, require_evidence
 from retrieval.embeddings import EmbeddingBackend, EmbeddingServiceError
 from retrieval.service import (
     CorpusConflict,
@@ -43,7 +43,7 @@ def backend_for(request: Request) -> EmbeddingBackend:
     return backend
 
 
-@router.post("/search", dependencies=[Depends(require_token)])
+@router.post("/search", dependencies=[Depends(require_evidence)])
 def search_documents(
     body: RetrievalSearchRequest,
     engine: Engine = Depends(engine_for),

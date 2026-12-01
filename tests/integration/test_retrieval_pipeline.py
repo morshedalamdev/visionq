@@ -169,7 +169,7 @@ def test_authenticated_api_returns_persisted_retrieval_citations(
     built = build_index(postgres_engine, manifest, backend, tmp_path)
     app = create_app(
         engine=postgres_engine,
-        analytics_api_token="secret",
+        evidence_api_token="secret",
         retrieval_backend=backend,
     )
 

@@ -11,7 +11,6 @@ export interface SavedAnswer {
     bundle: { evidence_kind: string };
     [key: string]: unknown;
   };
-  evidence_sha256: string;
   stages: Record<
     string,
     { status?: string; verification_status?: string; [key: string]: unknown }

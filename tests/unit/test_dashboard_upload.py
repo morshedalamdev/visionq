@@ -20,7 +20,7 @@ def test_upload_checks_pixel_limit_before_decoding(monkeypatch, tmp_path):
         lambda self: pytest.fail("decoded before limit check"),
     )
     app = create_app(
-        engine=object(), analytics_api_token="secret", artifact_root=tmp_path
+        engine=object(), evidence_api_token="secret", artifact_root=tmp_path
     )
     with TestClient(app) as client:
         response = client.post(
@@ -51,7 +51,7 @@ def test_upload_limits_multipart_before_form_parsing(
 
     monkeypatch.setattr(main, "UPLOAD_BODY_LIMIT", 64)
     app = create_app(
-        engine=object(), analytics_api_token="secret", artifact_root=tmp_path
+        engine=object(), evidence_api_token="secret", artifact_root=tmp_path
     )
     headers = {"Content-Type": "multipart/form-data; boundary=test"}
     content = (
@@ -72,7 +72,7 @@ def test_upload_rejects_batch_without_dataset(tmp_path):
     stream = io.BytesIO()
     Image.new("RGB", (3, 3)).save(stream, "PNG")
     app = create_app(
-        engine=object(), analytics_api_token="secret", artifact_root=tmp_path
+        engine=object(), evidence_api_token="secret", artifact_root=tmp_path
     )
     with TestClient(app) as client:
         response = client.post(
@@ -89,7 +89,7 @@ def test_disabled_upload_capability_and_backend_guard(monkeypatch, tmp_path):
     monkeypatch.setenv("VISIONQ_DISABLE_UPLOADS", "1")
     monkeypatch.setenv("VISIONQ_LOCAL_INSPECTION", "0")
     app = create_app(
-        engine=object(), analytics_api_token="secret", artifact_root=tmp_path
+        engine=object(), evidence_api_token="secret", artifact_root=tmp_path
     )
     with TestClient(app) as client:
         headers = {"Authorization": "Bearer secret"}

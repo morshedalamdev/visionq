@@ -31,7 +31,7 @@ jobs:
           cat "$RUNNER_TEMP/script.json"
           uv run --locked ruff check src tests migrations
           uv run --locked ruff format --check src tests migrations
-          uv run --locked python -m pytest -q
+          uv run --locked python -m pytest -q tests/unit
 
       - name: PostgreSQL migration and fixture
         shell: bash
@@ -44,6 +44,7 @@ jobs:
           dc config --quiet
           dc build worker
           dc up -d --wait db
+          dc run --rm worker python -c "from api.main import app; assert app.title == 'VisionQ API'"
           dc run --rm worker alembic upgrade head
           dc run --rm worker alembic current
           dc run --rm worker python -m worker.fixture seed
@@ -52,7 +53,8 @@ jobs:
             "SELECT extversion FROM pg_extension WHERE extname='vector'"
 
   catalog:
-    # M2.T4: every catalog integration test must run; skips are failures.
+    name: Public Catalog (synthetic fixtures)
+    # The exact private node below is mandatory in deploy/test-release.sh.
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -77,7 +79,7 @@ jobs:
           deploy/t4-postgres.sh up source
           deploy/t4-postgres.sh up restore
 
-      - name: Catalog integration and full test suite
+      - name: Public integration and unit tests (skips fail)
         run: |
           set -euo pipefail
           . "$RUNNER_TEMP/visionq-t4-source.env"
@@ -87,7 +89,8 @@ jobs:
           unset VISIONQ_T4_URL VISIONQ_T4_PASSWORD
           export VISIONQ_T4_SCHEMA_TEST=1 VISIONQ_T4_RESTORE_TEST=1
           export VISIONQ_REQUIRE_T4_TESTS=1
-          uv run --locked python -m pytest -q -rs
+          uv run --locked python -m pytest -q -rs \
+            --deselect=tests/integration/test_upload_inspection.py::test_real_checkpoint_api_recovery
 
       - name: Remove disposable PostgreSQL clusters
         if: always()

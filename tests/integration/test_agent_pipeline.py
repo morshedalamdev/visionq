@@ -94,13 +94,13 @@ def test_actual_agent_tools_and_reopened_api(postgres_engine, tmp_path):
     assert answer["stages"]["final"]["status"] == "answered"
     headers = {"Authorization": "Bearer secret"}
     with TestClient(
-        create_app(engine=postgres_engine, analytics_api_token="secret")
+        create_app(engine=postgres_engine, evidence_api_token="secret")
     ) as client:
         first = client.get(f"/agent/answers/{answer['id']}", headers=headers)
         assert first.status_code == 200
     postgres_engine.dispose()
     with TestClient(
-        create_app(engine=postgres_engine, analytics_api_token="secret")
+        create_app(engine=postgres_engine, evidence_api_token="secret")
     ) as client:
         second = client.get(f"/agent/answers/{answer['id']}", headers=headers)
         assert second.json() == first.json()

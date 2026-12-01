@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import Response
 from sqlalchemy import text
 
-from api.analytics import require_token
+from api.analytics import require_evidence
 from api.dashboard import _plain, artifact_root, upload_path
 from worker.catalog_store import check_blob, store_blob
 from worker.detection_overlay import RENDERER_VERSION, render_overlay
@@ -17,7 +17,7 @@ from worker.inference import UltralyticsPredictor, validate_predictions
 from worker.inventory import canonical_json
 from worker.validation import CLASSES, sha256
 
-router = APIRouter(prefix="/app/inspections", dependencies=[Depends(require_token)])
+router = APIRouter(prefix="/app/inspections", dependencies=[Depends(require_evidence)])
 
 
 @router.get("/capability")

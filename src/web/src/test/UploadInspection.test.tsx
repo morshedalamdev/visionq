@@ -20,7 +20,7 @@ it("renders successful empty results independently from failed records", async (
     default_model_id: "released-model",
   });
   vi.spyOn(api, "artifactUrl").mockResolvedValue("blob:test");
-  vi.spyOn(api, "inspections").mockResolvedValue({
+  const history = {
     items: [
       {
         id: "success",
@@ -43,7 +43,8 @@ it("renders successful empty results independently from failed records", async (
         result: null,
       },
     ],
-  });
+  };
+  vi.spyOn(api, "inspections").mockResolvedValue(history);
   render(<UploadInspection uploadId="test" />);
   expect(await screen.findByText(/No defects detected/)).toBeVisible();
   expect(screen.queryByText(/review the marked/i)).toBeNull();

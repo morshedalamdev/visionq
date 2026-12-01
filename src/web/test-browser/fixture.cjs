@@ -156,7 +156,7 @@ function fixture(dist, { exerciseFailures = false } = {}) {
   async function respond(route) {
     const req = route.request(),
       u = new URL(req.url()),
-      p = u.pathname.slice(4),
+      p = u.pathname.slice("/api/operator".length),
       post = req.method() === "POST";
     const json = (body, status = 200) => route.fulfill({ json: body, status });
     state.calls++;

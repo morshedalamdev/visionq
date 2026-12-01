@@ -7,7 +7,15 @@
 !src/
 !src/analytics/
 !src/analytics/*.py
+!src/agent/
+!src/agent/*.py
+!src/model_client/
+!src/model_client/*.py
 !src/api/
+!src/agent/
+!src/agent/*.py
+!src/model_client/
+!src/model_client/*.py
 !src/api/*.py
 !src/mcp_server/
 !src/mcp_server/*.py

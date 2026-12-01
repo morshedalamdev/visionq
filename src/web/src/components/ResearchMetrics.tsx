@@ -112,7 +112,7 @@ export function ResearchMetrics({ evidence }: { evidence?: ResearchEvidence }) {
         const observed = fields(item.results.measurements),
           timing = fields(fields(observed.stages).full_pipeline);
         return (
-          <article key={item.sha256}>
+          <article key={item.kind}>
             <h3>
               {item.kind === "evaluation"
                 ? "Detection accuracy"

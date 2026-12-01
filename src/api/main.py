@@ -18,6 +18,7 @@ from api.analytics import router as analytics_router
 from api.dashboard import UPLOAD_LIMIT
 from api.dashboard import router as dashboard_router
 from api.inspection import router as inspection_router
+from api.operator import router as operator_router
 from api.retrieval import router as retrieval_router
 from retrieval.embeddings import EmbeddingBackend, live_backend_from_environment
 from worker.db import database
@@ -31,9 +32,11 @@ class UploadBodyLimit:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send):
-        if scope["type"] != "http" or (scope["method"], scope["path"]) != (
-            "POST",
-            "/app/uploads",
+        if (
+            scope["type"] != "http"
+            or scope["method"] != "POST"
+            or scope["path"].removeprefix(scope.get("root_path", ""))
+            not in {"/app/uploads", "/operator/app/uploads"}
         ):
             return await self.app(scope, receive, send)
 
@@ -55,6 +58,7 @@ def create_app(
     analytics_api_token: str | None = None,
     retrieval_backend: EmbeddingBackend | None = None,
     artifact_root: Path | None = None,
+    evidence_api_token: str | None = None,
 ) -> FastAPI:
     owns_engine = engine is None
 
@@ -84,6 +88,7 @@ def create_app(
     application = FastAPI(title="VisionQ API", lifespan=lifespan)
     if engine is not None:
         application.state.engine = engine
+    application.state.evidence_api_token = evidence_api_token
     application.state.analytics_api_token = analytics_api_token
     application.state.retrieval_backend = retrieval_backend
     application.state.artifact_root = artifact_root
@@ -125,6 +130,7 @@ def create_app(
         allow_methods=["GET", "POST"],
         allow_headers=["Authorization", "Content-Type"],
     )
+    application.include_router(operator_router)
     application.include_router(agent_router)
     application.include_router(analytics_router)
     application.include_router(retrieval_router)

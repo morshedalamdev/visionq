@@ -8,33 +8,30 @@ it("keeps historical missing evidence unavailable", () => {
   expect(screen.getByText(/No model evaluation/)).toBeVisible();
 });
 it("renders labeled evaluation measurements and omits internal metadata", () => {
-  render(
-    <ResearchMetrics
-      evidence={{
-        available: true,
-        scope: "model-level only",
-        items: [
-          {
-            sha256: "fixture-manifest",
-            kind: "evaluation",
-            evidence_class: "synthetic-development",
-            evaluation_sha256: null,
-            selection: { threshold: 0.42 },
-            limitations: ["fixture only"],
-            results: {
-              operating_evaluation: {
-                result: {
-                  micro: { precision: 0.123 },
-                  per_class: [{ class_id: 2, support: 17 }],
-                },
-              },
-              environment: { device: "cpu-test" },
+  const evidence = {
+    available: true,
+    scope: "model-level only",
+    items: [
+      {
+        sha256: "fixture-manifest",
+        kind: "evaluation" as const,
+        evidence_class: "synthetic-development",
+        evaluation_sha256: null,
+        selection: { threshold: 0.42 },
+        limitations: ["fixture only"],
+        results: {
+          operating_evaluation: {
+            result: {
+              micro: { precision: 0.123 },
+              per_class: [{ class_id: 2, support: 17 }],
             },
           },
-        ],
-      }}
-    />,
-  );
+          environment: { device: "cpu-test" },
+        },
+      },
+    ],
+  };
+  render(<ResearchMetrics evidence={evidence} />);
   for (const value of [
     "12.30%",
     "17",

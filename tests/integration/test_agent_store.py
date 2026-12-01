@@ -53,7 +53,7 @@ def test_saved_answer_survives_actual_api_process_restart(postgres_engine):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
-    env = {**os.environ, "VISIONQ_ANALYTICS_API_TOKEN": "restart-test-token"}
+    env = {**os.environ, "VISIONQ_EVIDENCE_API_TOKEN": "restart-test-token"}
     env.pop("VISIONQ_API_EMBEDDING_BACKEND", None)
     env.pop("VISIONQ_AGENT_CONFIG", None)
     results = []

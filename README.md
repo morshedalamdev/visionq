@@ -3,19 +3,11 @@
 VisionQ is a self-hosted industrial visual defect detection research project.
 The Python worker inventories and validates NEU-DET, prepares reviewed releases,
 and records YOLO11n training, evaluation and inference. FastAPI serves PostgreSQL
-history, overlays and snapshot-based analytics to the React dashboard. Uploads
-stage requests for inspection. Catalog registration, prediction of new uploads
-and a live question-answering agent remain separate work.
+history, overlays and snapshot-based analytics to the React dashboard. A private Azure VM serves the released catalog, YOLO11n inspection, two self-hosted model services and saved answers. The operator dashboard uses a bearer token over an SSH loopback forward.
 
-The retrieval and five-tool read-only MCP interfaces have development-fixture
-coverage. Real dataset release, held-out detector evaluation and live vLLM
-acceptance remain open. The next private feasibility step is the M1.T3
-model-access and serving preflight. The dashboard bearer credential is visible
-to the browser. Use the single-operator loopback or SSH-tunnel boundary.
+M1–M4 and M6.T1 have accepted deployment evidence. M5 closed as an executed, inconclusive comparison. The release candidate integrates UI V2 and a narrower operator API. Two independent verification gates cover the same release revision.
 
-See the [current readiness record](docs/operations/m4-azure-readiness.md),
-[deployment checklist](docs/operations/m1t3-deployment-checklist.md) and
-[development plan](docs/plan/development-plan.md).
+See the [release verification guide](docs/operations/release-verification.md) and [M5 results](docs/operations/m5t4-heldout-results.md).
 
 ## Reproduce the foundation
 

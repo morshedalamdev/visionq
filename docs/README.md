@@ -1,11 +1,6 @@
 # VisionQ thesis project documentation
 
-Updated 1 December 2026. The private Azure application-only agent and the
-recovered local detector overlay passed the final manual demonstration checks.
-M5 is formally closed as an executed but inconclusive comparative experiment under six accepted exceptions; see the [held-out results](operations/m5t4-heldout-results.md). It does not validate the research hypothesis. The disconnected dual-model
-recovery test is deferred until after the defense and remains outstanding.
-See the [defense runbook](operations/defense-demo.md), [current project state](agent/PROJECT_STATE.md)
-and [task evidence](agent/TASK_LOG.md).
+Updated 1 December 2026. The [release verification guide](operations/release-verification.md) describes the public and private acceptance gates for UI V2 and the operator API. M6.T1 is accepted under the post-defense offline dual-model recovery exception. M5 closed as executed but inconclusive under six accepted exceptions.
 
 VisionQ will combine an industrial image data pipeline, a small supervised defect detector, and a self-hosted LLM agent that answers questions using database evidence and retrieved documents. The LLM is a main research contribution; RAG and a bounded MCP tool server support it. The reference Docker stack will run on an on-demand Azure VM with private Blob backups and a verified local fallback. Resumed M1.T3 must demonstrate that separate private vLLM containers for Qwen generation and EmbeddingGemma retrieval work together on Azure and can restart offline on the Mac.
 

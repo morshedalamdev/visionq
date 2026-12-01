@@ -12,7 +12,7 @@ import os
 from pathlib import Path
 
 from agent.contracts import Draft, Plan
-from agent.service import ANSWER_PROMPT, PLAN_PROMPT, REPAIR_PROMPT
+from agent.service import ANSWER_PROMPT, DEPLOYED_PLAN_PROMPT, REPAIR_PROMPT
 from agent.tools import MCPClient, collect
 from analytics.metrics import AnalyticsScope
 from analytics.service import capture_context_snapshot, read_snapshot
@@ -179,7 +179,7 @@ async def prepare(output):
         base = {"question_id": qid, "question": question}
         context = {**base, "evidence": projection}
         for schema, operation, system, message in [
-            (Plan, "plan", PLAN_PROMPT, base),
+            (Plan, "plan", DEPLOYED_PLAN_PROMPT, base),
             (Draft, "answer", ANSWER_PROMPT, context),
             (Draft, "repair", REPAIR_PROMPT, {**context, "repair_requested": True}),
         ]:

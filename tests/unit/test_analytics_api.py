@@ -17,7 +17,7 @@ def scope():
 
 
 def test_metrics_endpoint_requires_valid_service_credentials():
-    app = create_app(engine=object(), analytics_api_token="secret")
+    app = create_app(engine=object(), evidence_api_token="secret")
     with TestClient(app) as client:
         assert client.get("/analytics/metrics").status_code == 401
         response = client.get(
@@ -34,11 +34,11 @@ def test_missing_authorization_configuration_fails_closed():
         response = client.get("/analytics/metrics")
 
     assert response.status_code == 503
-    assert response.json()["detail"] == "analytics API authorization is not configured"
+    assert response.json()["detail"] == "engineering access unavailable"
 
 
 def test_health_endpoint_is_public_and_non_sensitive():
-    app = create_app(engine=object(), analytics_api_token="secret")
+    app = create_app(engine=object(), evidence_api_token="secret")
     with TestClient(app) as client:
         response = client.get("/health")
 
@@ -47,7 +47,7 @@ def test_health_endpoint_is_public_and_non_sensitive():
 
 
 def test_snapshot_request_validates_uuid_class_and_metric_names():
-    app = create_app(engine=object(), analytics_api_token="secret")
+    app = create_app(engine=object(), evidence_api_token="secret")
     headers = {"Authorization": "Bearer secret"}
     with TestClient(app) as client:
         invalid_class = client.post(
@@ -72,7 +72,7 @@ def test_snapshot_request_validates_uuid_class_and_metric_names():
 
 
 def test_stored_snapshot_route_rejects_invalid_id_without_querying_database():
-    app = create_app(engine=object(), analytics_api_token="secret")
+    app = create_app(engine=object(), evidence_api_token="secret")
     with TestClient(app) as client:
         response = client.get(
             "/analytics/snapshots/not-a-uuid",
@@ -88,7 +88,7 @@ def test_persistence_failure_is_an_explicit_service_unavailable(monkeypatch):
         raise SnapshotPersistenceError("test persistence failure")
 
     monkeypatch.setattr("api.analytics.capture_snapshot", fail)
-    app = create_app(engine=object(), analytics_api_token="secret")
+    app = create_app(engine=object(), evidence_api_token="secret")
     with TestClient(app) as client:
         response = client.post(
             "/analytics/snapshots",
@@ -118,7 +118,7 @@ def test_context_snapshot_request_accepts_only_complete_authorized_scope_sets(
         "api.analytics.capture_context_snapshot",
         fake_capture,
     )
-    app = create_app(engine=object(), analytics_api_token="secret")
+    app = create_app(engine=object(), evidence_api_token="secret")
     headers = {"Authorization": "Bearer secret"}
     left = {**scope(), "role": "left"}
     right = {**scope(), "role": "right"}
@@ -167,7 +167,7 @@ def test_readiness_requires_migrated_storage_while_health_stays_available(tmp_pa
 
 
 def test_context_comparison_rejects_unknown_metrics_before_reading_snapshot():
-    app = create_app(engine=object(), analytics_api_token="secret")
+    app = create_app(engine=object(), evidence_api_token="secret")
     with TestClient(app) as client:
         response = client.post(
             f"/analytics/context-snapshots/{uuid4()}/compare",

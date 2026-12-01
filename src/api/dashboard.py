@@ -14,7 +14,7 @@ from PIL import Image
 from sqlalchemy import text
 from sqlalchemy.engine import Engine
 
-from api.analytics import engine_for, require_token
+from api.analytics import engine_for, require_evidence
 from api.dashboard_schemas import (
     AgentFixtureResponse,
     BatchListResponse,
@@ -91,7 +91,7 @@ FROM dataset_versions AS dv
 
 @router.get(
     "/datasets",
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_evidence)],
     response_model=DatasetListResponse,
 )
 def list_datasets(
@@ -130,7 +130,7 @@ def list_datasets(
 
 @router.get(
     "/datasets/{dataset_id}",
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_evidence)],
     response_model=DatasetSummaryResponse,
 )
 def dataset_summary(dataset_id: UUID, engine: Engine = Depends(engine_for)):
@@ -190,7 +190,7 @@ def dataset_summary(dataset_id: UUID, engine: Engine = Depends(engine_for)):
 
 @router.get(
     "/batches",
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_evidence)],
     response_model=BatchListResponse,
 )
 def list_batches(
@@ -266,7 +266,7 @@ RUN_SELECT = """
 
 @router.get(
     "/runs",
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_evidence)],
     response_model=RunListResponse,
 )
 def list_runs(
@@ -333,7 +333,7 @@ def list_runs(
 
 @router.get(
     "/runs/{run_id}",
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_evidence)],
     response_model=RunDetailResponse,
 )
 def run_detail(run_id: UUID, engine: Engine = Depends(engine_for)):
@@ -383,7 +383,7 @@ def run_detail(run_id: UUID, engine: Engine = Depends(engine_for)):
 
 @router.get(
     "/runs/{run_id}/images",
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_evidence)],
     response_model=RunResultsResponse,
 )
 def run_images(
@@ -484,7 +484,7 @@ def artifact_root(request: Request) -> Path:
     return root
 
 
-@router.get("/artifacts/{checksum}", dependencies=[Depends(require_token)])
+@router.get("/artifacts/{checksum}", dependencies=[Depends(require_evidence)])
 def artifact(checksum: str, request: Request, root: Path = Depends(artifact_root)):
     if len(checksum) != 64 or any(c not in "0123456789abcdef" for c in checksum):
         raise HTTPException(422, "invalid artifact checksum")
@@ -547,7 +547,7 @@ def upload_path(root: Path, checksum: str) -> Path:
 
 @router.post(
     "/uploads",
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_evidence)],
     status_code=201,
     response_model=UploadRequestResponse,
 )
@@ -558,7 +558,10 @@ def upload_image(
     batch_id: str | None = Form(None),
 ):
     if os.environ.get("VISIONQ_DISABLE_UPLOADS") == "1":
-        raise HTTPException(503, "Image uploads are disabled on this host; use the local inspection dashboard")
+        raise HTTPException(
+            503,
+            "Image uploads are disabled on this host; use the local inspection dashboard",
+        )
     root = artifact_root(request)
     original = Path(file.filename or "").name
     if not original or len(original) > 255 or file.content_type not in ALLOWED_MEDIA:
@@ -702,7 +705,7 @@ def upload_image(
 
 @router.get(
     "/uploads",
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_evidence)],
     response_model=UploadListResponse,
 )
 def list_uploads(
@@ -742,7 +745,7 @@ def list_uploads(
 
 @router.get(
     "/uploads/{upload_id}",
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_evidence)],
     response_model=UploadRequestResponse,
 )
 def get_upload(upload_id: UUID, request: Request):
@@ -764,7 +767,7 @@ def get_upload(upload_id: UUID, request: Request):
     return item
 
 
-@router.get("/uploads/{upload_id}/image", dependencies=[Depends(require_token)])
+@router.get("/uploads/{upload_id}/image", dependencies=[Depends(require_evidence)])
 def upload_image_bytes(upload_id: UUID, request: Request):
     root = artifact_root(request)
     with request.app.state.engine.connect() as connection:
@@ -792,7 +795,7 @@ def upload_image_bytes(upload_id: UUID, request: Request):
     return Response(data, media_type=row["media_type"])
 
 
-@router.get("/agent-fixture", dependencies=[Depends(require_token)])
+@router.get("/agent-fixture", dependencies=[Depends(require_evidence)])
 def agent_fixture() -> AgentFixtureResponse:
     return AgentFixtureResponse(
         id="fixture-answer-v1",

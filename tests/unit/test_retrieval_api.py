@@ -22,7 +22,7 @@ def request_body():
 def test_retrieval_requires_authorization_before_backend():
     app = create_app(
         engine=object(),
-        analytics_api_token="secret",
+        evidence_api_token="secret",
         retrieval_backend=None,
     )
     with TestClient(app) as client:
@@ -43,7 +43,7 @@ def test_retrieval_requires_authorization_before_backend():
 def test_retrieval_request_validation_limits_top_k_and_query(monkeypatch):
     app = create_app(
         engine=object(),
-        analytics_api_token="secret",
+        evidence_api_token="secret",
         retrieval_backend=DeterministicEmbeddingBackend(),
     )
     monkeypatch.setattr(
@@ -114,9 +114,7 @@ def test_configured_live_profile_surfaces_an_outage(monkeypatch, tmp_path):
     }.items():
         monkeypatch.setenv(f"VLLM_EMBEDDING_{key}", value)
 
-    with TestClient(
-        create_app(engine=object(), analytics_api_token="secret")
-    ) as client:
+    with TestClient(create_app(engine=object(), evidence_api_token="secret")) as client:
         response = client.post(
             "/retrieval/search",
             json=body,

@@ -61,6 +61,26 @@ def require_token(
         )
 
 
+def require_evidence(
+    request: Request,
+    credentials: HTTPAuthorizationCredentials | None = Security(bearer),
+) -> None:
+    expected = request.app.state.evidence_api_token or os.environ.get(
+        "VISIONQ_EVIDENCE_API_TOKEN"
+    )
+    operator = request.app.state.analytics_api_token or os.environ.get(
+        "VISIONQ_ANALYTICS_API_TOKEN"
+    )
+    if not expected or expected == operator:
+        raise HTTPException(503, "engineering access unavailable")
+    if not credentials or not hmac.compare_digest(credentials.credentials, expected):
+        raise HTTPException(
+            401,
+            "engineering authorization required",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+
+
 def engine_for(request: Request) -> Engine:
     return request.app.state.engine
 
@@ -88,7 +108,7 @@ def analytics_http_error(exc: Exception) -> HTTPException:
     raise exc
 
 
-@router.get("/metrics", dependencies=[Depends(require_token)])
+@router.get("/metrics", dependencies=[Depends(require_evidence)])
 def metrics() -> dict:
     return metric_catalogue()
 
@@ -96,7 +116,7 @@ def metrics() -> dict:
 @router.post(
     "/snapshots",
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_evidence)],
 )
 def create_snapshot(
     body: SnapshotCreateRequest,
@@ -115,7 +135,7 @@ def create_snapshot(
 @router.post(
     "/context-snapshots",
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_evidence)],
 )
 def create_context_snapshot(
     body: ContextSnapshotCreateRequest,
@@ -149,7 +169,7 @@ def create_context_snapshot(
 
 @router.post(
     "/context-snapshots/{snapshot_id}/compare",
-    dependencies=[Depends(require_token)],
+    dependencies=[Depends(require_evidence)],
 )
 def compare_context_snapshot(
     snapshot_id: str,
@@ -186,7 +206,7 @@ def compare_context_snapshot(
         raise analytics_http_error(exc) from exc
 
 
-@router.get("/snapshots/{snapshot_id}", dependencies=[Depends(require_token)])
+@router.get("/snapshots/{snapshot_id}", dependencies=[Depends(require_evidence)])
 def get_snapshot(
     snapshot_id: str,
     engine: Engine = Depends(engine_for),
@@ -197,7 +217,7 @@ def get_snapshot(
         raise analytics_http_error(exc) from exc
 
 
-@router.post("/comparisons/scopes", dependencies=[Depends(require_token)])
+@router.post("/comparisons/scopes", dependencies=[Depends(require_evidence)])
 def compare_analytics_scopes(
     body: ScopeComparisonRequest,
     engine: Engine = Depends(engine_for),
@@ -217,7 +237,7 @@ def compare_analytics_scopes(
         raise analytics_http_error(exc) from exc
 
 
-@router.post("/comparisons/snapshots", dependencies=[Depends(require_token)])
+@router.post("/comparisons/snapshots", dependencies=[Depends(require_evidence)])
 def compare_analytics_snapshots(
     body: SnapshotComparisonRequest,
     engine: Engine = Depends(engine_for),

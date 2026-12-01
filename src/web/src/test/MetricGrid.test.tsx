@@ -4,10 +4,8 @@ import type { Metric } from "../api/types";
 import { describe, expect, it } from "vitest";
 
 const base = {
-  value_type: "number",
   denominator_name: "processed_image_count",
   denominator_value: 10,
-  evidence_status: "available",
   reason: null,
 } satisfies Partial<Metric>;
 
@@ -27,7 +25,6 @@ describe("metric evidence formatting", () => {
         metric_name: "prediction_image_ratio",
         value: null,
         unit: "fraction",
-        evidence_status: "unavailable",
         reason: "no_successful_images",
       } as Metric),
     ).toBe("Unavailable");
@@ -42,7 +39,6 @@ describe("metric evidence formatting", () => {
             metric_name: "predicted_box_count",
             value: 4,
             unit: "boxes",
-            value_type: "integer",
           } as Metric,
         ]}
       />,

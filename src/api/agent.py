@@ -13,11 +13,11 @@ from agent.service import AgentRunner
 from agent.store import AgentStore
 from agent.tools import MCPClient
 from analytics.service import read_snapshot
-from api.analytics import require_token
+from api.analytics import require_evidence
 from model_client.generation import generation_from_environment
 
 router = APIRouter(
-    prefix="/agent", tags=["agent"], dependencies=[Depends(require_token)]
+    prefix="/agent", tags=["agent"], dependencies=[Depends(require_evidence)]
 )
 
 
