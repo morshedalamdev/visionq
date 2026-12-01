@@ -1,45 +1,39 @@
 import type { Metric } from "../api/types";
+import { metricLabel, metricValue } from "./metricLabels";
 
-export function displayMetric(metric: Metric): string {
-  if (metric.value === null) return "Unavailable";
-  if (metric.unit === "fraction") return `${(metric.value * 100).toFixed(1)}%`;
-  if (metric.value_type && (metric.value_type === "integer")) return String(metric.value);
-  return Number.isInteger(metric.value)
-    ? String(metric.value)
-    : metric.value.toFixed(3);
-}
-
-const labels: Record<string, string> = {
-  batch_image_count: "Batch images",
-  processed_image_count: "Processed",
-  failed_image_count: "Failed",
-  pending_image_count: "Pending",
-  running_image_count: "Running",
-  predicted_box_count: "Predicted boxes",
-  images_with_prediction: "Images with predictions",
-  prediction_image_ratio: "Prediction/image ratio",
-  boxes_per_processed_image: "Boxes / processed image",
-  processing_coverage: "Processing coverage",
-  quarantined_image_count: "Quarantined images",
-  quality_issue_count: "Quality findings",
-};
-
+export const displayMetric = (metric: Metric) =>
+  metricValue(metric.value, metric.unit);
 export function MetricGrid({ metrics }: { metrics: Metric[] }) {
   return (
     <div className="metric-grid">
-      {metrics.map((metric) => (
-        <article className="metric-card" key={metric.metric_name}>
-          <small>{labels[metric.metric_name] ?? metric.metric_name}</small>
-          <strong>{displayMetric(metric)}</strong>
-          <span>
-            {metric.denominator_name
-              ? `${labels[metric.denominator_name] ?? metric.denominator_name}: ${metric.denominator_value}`
-              : metric.unit}
-          </span>
-          <em>{metric.evidence_status}</em>
-          {metric.reason ? <p>{metric.reason}</p> : null}
-        </article>
-      ))}
+      {metrics.map((metric) => {
+        const label = metricLabel(metric.metric_name);
+        if (!label) return null;
+        const denominator = metricLabel(metric.denominator_name ?? "");
+        return (
+          <article className="metric-card" key={metric.metric_name}>
+            <small>{label}</small>
+            <strong>{displayMetric(metric)}</strong>
+            {metric.unit === "fraction" &&
+              metric.value !== null &&
+              metric.value >= 0 &&
+              metric.value <= 1 && (
+                <progress max={1} value={metric.value} aria-label={label} />
+              )}
+            {denominator && metric.denominator_value != null && (
+              <span>
+                {denominator}: {metric.denominator_value}
+              </span>
+            )}
+            {metric.reason === "no_successful_images" && (
+              <p>No images were processed successfully.</p>
+            )}
+            {metric.reason === "no_batch_members" && (
+              <p>This group contains no images.</p>
+            )}
+          </article>
+        );
+      })}
     </div>
   );
 }

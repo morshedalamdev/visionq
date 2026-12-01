@@ -1,26 +1,93 @@
-import { StrictMode, useState } from "react";
+import { StrictMode, useEffect, useState, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
+import { api } from "./api/client";
+import { Brand } from "./components/Brand";
+import { ErrorState } from "./components/AsyncState";
+import { Landing } from "./features/Landing";
 import "./styles.css";
 
-function OperatorDashboard() {
-  const [ready, setReady] = useState(Boolean((import.meta.env.DEV && import.meta.env.VITE_API_TOKEN) || sessionStorage.getItem("visionq-operator-token")));
-  if (ready) return <App onSignOut={import.meta.env.DEV && import.meta.env.VITE_API_TOKEN ? undefined : () => {
-    sessionStorage.removeItem("visionq-operator-token");
-    setReady(false);
-  }} />;
-  return <main><h1>VisionQ operator access</h1><form onSubmit={event => {
+const tokenKey = "visionq-operator-token";
+function Site() {
+  const [hash, setHash] = useState(location.hash);
+  const [ready, setReady] = useState(Boolean(sessionStorage.getItem(tokenKey)));
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  useEffect(() => {
+    const navigate = () => setHash(location.hash);
+    window.addEventListener("hashchange", navigate);
+    return () => window.removeEventListener("hashchange", navigate);
+  }, []);
+  useEffect(() => {
+    if (!hash.startsWith("#app/"))
+      document.title = "VisionQ · Surface inspection";
+    else if (!ready) document.title = "Operator access · VisionQ";
+  }, [hash, ready]);
+  async function enter(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const value = new FormData(event.currentTarget).get("credential");
-    if (typeof value === "string" && value.trim()) {
-      sessionStorage.setItem("visionq-operator-token", value.trim());
+    const token = String(
+      new FormData(event.currentTarget).get("credential") ?? "",
+    ).trim();
+    if (!token || busy) return;
+    sessionStorage.setItem(tokenKey, token);
+    setBusy(true);
+    setError(null);
+    try {
+      await api.datasets();
       setReady(true);
+    } catch (failure) {
+      sessionStorage.removeItem(tokenKey);
+      setError(failure);
+    } finally {
+      setBusy(false);
     }
-  }}><label>Operator token <input type="password" name="credential" required /></label><button>Open dashboard</button></form></main>;
+  }
+  if (!hash.startsWith("#app/")) return <Landing />;
+  if (ready)
+    return (
+      <App
+        route={hash.slice(5)}
+        onSignOut={() => {
+          sessionStorage.removeItem(tokenKey);
+          setReady(false);
+          setError(null);
+          location.hash = "";
+        }}
+      />
+    );
+  return (
+    <div className="access">
+      <header className="mast">
+        <Brand />
+      </header>
+      <main className="panel access-card">
+        <p className="kicker">Private workspace</p>
+        <h1>Open dashboard</h1>
+        <p>Enter your operator token to access inspection records and tools.</p>
+        <form onSubmit={enter}>
+          <label>
+            Operator token
+            <input
+              autoFocus
+              type="password"
+              name="credential"
+              required
+              autoComplete="off"
+            />
+          </label>
+          <button className="action" disabled={busy}>
+            {busy ? "Checking access…" : "Continue to dashboard"}
+          </button>
+        </form>
+        {error ? <ErrorState error={error} /> : null}
+        <a href="#">Return to home</a>
+      </main>
+    </div>
+  );
 }
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <OperatorDashboard />
+    <Site />
   </StrictMode>,
 );

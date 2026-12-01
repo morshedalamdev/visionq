@@ -1,62 +1,59 @@
 import type { ReactNode } from "react";
+import { Brand, Icon } from "./Brand";
 
-export type View =
-  | "datasets"
-  | "history"
-  | "inspection"
-  | "analytics"
-  | "upload"
-  | "evidence";
-
-const navigation: Array<{ id: View; label: string }> = [
-  { id: "datasets", label: "Dataset quality" },
-  { id: "history", label: "Run history" },
-  { id: "inspection", label: "Image inspection" },
-  { id: "analytics", label: "Analytics" },
-  { id: "upload", label: "Image upload" },
-  { id: "evidence", label: "Agent evidence" },
-];
+export const destinations = [
+  ["overview", "Overview", "LayoutDashboard"],
+  ["inspection", "Inspection", "ScanLine"],
+  ["assistant", "AI Assistant", "MessagesSquare"],
+  ["analytics", "Analytics", "ChartNoAxesColumn"],
+  ["history", "History", "History"],
+] as const;
+export type View = (typeof destinations)[number][0];
 
 export function Layout({
   view,
-  onView,
   children,
   onSignOut,
 }: {
   view: View;
-  onView: (next: View) => void;
   children: ReactNode;
   onSignOut?: () => void;
 }) {
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <span className="brand-mark">VQ</span>
-          <div>
-            <strong>VisionQ</strong>
-            <small>Evidence console</small>
-          </div>
-        </div>
+      <a
+        href="#workspace"
+        className="skip"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("workspace")?.focus();
+        }}
+      >
+        Skip to content
+      </a>
+      <header className="workspace-header">
+        <Brand />
         <nav aria-label="Application navigation">
-          {navigation.map((item) => (
-            <button
-              key={item.id}
-              className={view === item.id ? "active" : ""}
-              aria-current={view === item.id ? "page" : undefined}
-              onClick={() => onView(item.id)}
+          {destinations.map(([id, label, icon]) => (
+            <a
+              key={id}
+              href={`#app/${id}`}
+              aria-current={view === id ? "page" : undefined}
             >
-              {item.label}
-            </button>
+              <Icon name={icon} />
+              {label}
+            </a>
           ))}
         </nav>
-        <div className="sidebar-note">
-          <strong>Evidence scope</strong>
-          <p>Check the evidence label on each run or saved answer.</p>
-        </div>
-        {onSignOut && <button onClick={onSignOut}>Sign out</button>}
-      </aside>
-      <main>{children}</main>
+        {onSignOut && (
+          <button className="sign-out" onClick={onSignOut}>
+            <Icon name="LogOut" /> Sign out
+          </button>
+        )}
+      </header>
+      <main tabIndex={-1} id="workspace">
+        {children}
+      </main>
     </div>
   );
 }

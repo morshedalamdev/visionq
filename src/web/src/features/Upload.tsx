@@ -1,13 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
-import { api } from "../api/client";
-import type { UploadRequest } from "../api/types";
-import { Badge, ErrorState } from "../components/AsyncState";
-
-import { usePage } from "../api/usePage";
-import { PageControls } from "../components/PageControls";
-
-import { UploadInspection } from "./UploadInspection";
-
+import { inspectUpload } from "../api/inspectUpload";
+import { useEffect, useState } from "react";
+import { api, type InspectionRecord } from "../api/client";
+import { Icon } from "../components/Brand";
+import { InspectionPresentation } from "./InspectionPresentation";
 const maxBytes = 20_000_000;
 
 export function validateImageFile(file: File): string | null {
@@ -21,27 +16,40 @@ export function validateImageFile(file: File): string | null {
 }
 
 export function Upload() {
-  const [uploadAvailable, setUploadAvailable] = useState(false);
-  const [capabilityLoading, setCapabilityLoading] = useState(true);
-  useEffect(() => {
-    let active = true;
-    api.inspectionCapability().then(value => { if (active) setUploadAvailable(value.uploads_available === true); })
-      .catch(() => { if (active) setUploadAvailable(false); })
-      .finally(() => { if (active) setCapabilityLoading(false); });
-    return () => { active = false; };
-  }, []);
-  const [datasetId, setDatasetId] = useState("");
-  const [batchId, setBatchId] = useState("");
+  const [model, setModel] = useState("");
+  const [unavailable, setUnavailable] = useState("");
+  const [revision, refresh] = useState(0);
   const [file, setFile] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
-  const datasets = usePage(api.datasets);
-  const batches = usePage(useCallback((offset: number) => api.batches(datasetId, offset), [datasetId]), !!datasetId);
-  const uploads = usePage(api.uploads);
-  const [latest, setLatest] = useState<UploadRequest | null>(null);
-  const [error, setError] = useState<unknown>(null);
-  const [fileError, setFileError] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-
+  const [stored, setStored] = useState<{
+    id: string;
+    original_filename: string;
+  } | null>(null);
+  const [result, setResult] = useState<InspectionRecord | null>(null);
+  const [progress, setProgress] = useState("");
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    setUnavailable("");
+    setModel("");
+    api
+      .inspectionCapability()
+      .then((c) => {
+        if (!active) return;
+        if (c.available && c.uploads_available && c.default_model_id)
+          setModel(c.default_model_id);
+        else
+          setUnavailable(
+            "Image inspection is unavailable right now. Please try again later.",
+          );
+      })
+      .catch(() => {
+        if (active) setUnavailable("Could not check inspection availability.");
+      });
+    return () => {
+      active = false;
+    };
+  }, [revision]);
   useEffect(() => {
     if (!file) {
       setPreview("");
@@ -51,60 +59,115 @@ export function Upload() {
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [file]);
-
-  const selectFile = (next: File | null) => {
-    if (!uploadAvailable || !next) return;
-    const invalid = validateImageFile(next);
-    setFileError(invalid ?? "");
-    setFile(invalid ? null : next);
-  };
-
-  const submit = () => {
-    if (!uploadAvailable || !file || submitting) return;
-    setSubmitting(true);
-    setError(null);
-    api.upload(file, datasetId || undefined, batchId || undefined)
-      .then((created) => {
-        setLatest(created);
-        uploads.first();
-      })
-      .catch(setError)
-      .finally(() => setSubmitting(false));
-  };
-
+  function select(next: File | null) {
+    if (progress) return;
+    const issue = next && validateImageFile(next);
+    setError(issue || "");
+    setFile(issue ? null : next);
+    setStored(null);
+    setResult(null);
+  }
+  async function inspect() {
+    if (!file || progress || !model) return;
+    setError("");
+    try {
+      let upload = stored;
+      if (!upload) {
+        setProgress("Uploading image…");
+        upload = await api.upload(file);
+        setStored(upload);
+      }
+      setProgress("Inspecting the surface…");
+      const row = await inspectUpload(upload.id, model);
+      setResult(row);
+    } catch {
+      setError("Inspection could not finish. Try again.");
+    } finally {
+      setProgress("");
+    }
+  }
   return (
-    <section>
-      <header className="page-header"><div><span className="eyebrow">Controlled intake</span><h1>Image upload</h1><p>Uploads are validated, staged and persisted as requests. On-demand inspection is separate from frozen research datasets.</p></div></header>
-      {error ? <ErrorState error={error} /> : null}
-      <div className="two-column">
-        {uploadAvailable ? <div className="panel">
-          <label className="file-drop">Select PNG or JPEG<input type="file" accept="image/png,image/jpeg" onChange={(event) => selectFile(event.target.files?.[0] ?? null)} /></label>
-          {fileError ? <p className="field-error" role="alert">{fileError}</p> : null}
-          {preview ? <img className="upload-preview" src={preview} alt="Selected upload preview" /> : null}
-          <label>Requested dataset<select value={datasetId} onChange={(event) => { setDatasetId(event.target.value); setBatchId(""); }}><option value="">No scope selected</option>{datasetId && !datasets.items.some(item => item.id === datasetId) && <option value={datasetId}>{datasetId}</option>}{datasets.items.map((dataset) => <option key={dataset.id} value={dataset.id}>{dataset.dataset_name} v{dataset.version}</option>)}</select></label>
-          <PageControls page={datasets} label="datasets" />
-          <label>Requested batch<select value={batchId} disabled={!datasetId} onChange={(event) => setBatchId(event.target.value)}><option value="">No batch selected</option>{batchId && !batches.items.some(item => item.id === batchId) && <option value={batchId}>{batchId}</option>}{batches.items.map((batch) => <option key={batch.id} value={batch.id}>{batch.split ?? batch.kind} · {batch.member_count}</option>)}</select></label>
-          {datasetId && <PageControls page={batches} label="batches" />}
-
-          <button disabled={!file || submitting} onClick={submit}>{submitting ? "Uploading…" : "Create upload request"}</button>
-          {latest ? <div className="state-card"><strong>Request persisted</strong><span>{latest.id}</span><Badge value={latest.inference_state} /></div> : null}
-        </div> : <div className="panel" role="status">{capabilityLoading ? "Checking upload availability…" : "Image uploads are unavailable on this host. Use the local inspection dashboard on your Mac for image upload and detector execution."}</div>}
-        <div className="panel">
-          <h2>Upload requests</h2>
-          <PageControls page={uploads} label="uploads" />
-          {!uploads.loading && !uploads.error && !uploads.items.length && <p>No upload requests yet.</p>}
-          <div className="request-list">
-            {uploads.items.map((upload) => (
-              <article key={upload.id}>
-                <div><strong>{upload.original_filename}</strong><span>{upload.width}×{upload.height} · {(upload.byte_count / 1024).toFixed(1)} KiB</span></div>
-                <Badge value={upload.status} /><Badge value={upload.inference_state} />
-                <code>{upload.content_sha256}</code>
-                <UploadInspection uploadId={upload.id} />
-              </article>
-            ))}
-          </div>
+    <section className="inspect-work">
+      <header className="page-header">
+        <h1>{result ? "Inspection results" : "New inspection"}</h1>
+        <p>
+          {result
+            ? stored?.original_filename
+            : "Upload a surface image to identify potential defects."}
+        </p>
+      </header>
+      {result ? (
+        <>
+          <InspectionPresentation uploadId={stored!.id} row={result} />
+          <button className="action" onClick={() => select(null)}>
+            Inspect another image
+          </button>
+        </>
+      ) : (
+        <div className="panel intake">
+          {unavailable ? (
+            <div role="status">
+              {unavailable}{" "}
+              <button onClick={() => refresh(revision + 1)}>Check again</button>
+            </div>
+          ) : !model ? (
+            <p role="status">Checking availability…</p>
+          ) : (
+            <>
+              <label
+                className="file-drop"
+                onDragOver={(e) => e.preventDefault()}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  select(e.dataTransfer.files[0] ?? null);
+                }}
+              >
+                <Icon name="Upload" />
+                <strong>
+                  {file ? "Change image" : "Drag and drop your image"}
+                </strong>
+                <span>PNG or JPEG · Up to 20 MB</span>
+                <span className="browse-files">Browse files</span>
+                <input
+                  className="file-picker"
+                  disabled={!!progress}
+                  aria-label="Select PNG or JPEG"
+                  type="file"
+                  accept="image/png,image/jpeg"
+                  onChange={(e) => select(e.target.files?.[0] ?? null)}
+                />
+              </label>
+              {file && (
+                <div className="file-ready">
+                  <img src={preview} alt="Selected upload preview" />
+                  <div>
+                    <strong>{file.name}</strong>
+                    <small>Ready for inspection</small>
+                  </div>
+                </div>
+              )}
+              {error && (
+                <p className="state-card state-error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button
+                className="action"
+                onClick={inspect}
+                disabled={!file || !!progress}
+              >
+                <Icon name="ScanLine" />
+                {progress || "Inspect image"}
+              </button>
+              {progress && (
+                <span className="sr-only" role="status">
+                  {progress}
+                </span>
+              )}
+            </>
+          )}
         </div>
-      </div>
+      )}
     </section>
   );
 }
