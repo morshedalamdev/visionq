@@ -114,7 +114,9 @@ Under versioned run directories save manifests/configs, environment/locks, metri
 
 ## Thesis report outline
 
-1. **Introduction:** industrial analysis problem, data-engineering and LLM objectives, research questions and bounded contributions.
+Use the [approved English and Chinese thesis titles](../research/topic-and-literature.md#approved-thesis-title-and-scope) on both title pages and in the university forms, package metadata and filing records. Present VisionQ as an integrated machine learning framework, with data engineering supporting reproducible training, evaluation and evidence traceability.
+
+1. **Introduction:** industrial visual defect detection and intelligent inspection analysis, research questions, and contributions in data engineering, supervised detection and LLM evidence grounding.
 2. **Related work:** the six supervisor papers, anomaly versus supervised detection, retrieval/citation grounding, and the gap addressed by this evaluated system.
 3. **Requirements and methodology:** user workflow, dataset suitability, hypotheses, local deployment constraints and experiment design.
 4. **Architecture and implementation:** pipeline contracts, schema/lineage, detector integration, MCP tools, RAG, claim checks and failure recovery.

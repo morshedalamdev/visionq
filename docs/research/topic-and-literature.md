@@ -4,15 +4,16 @@ Reviewed on 21 October 2026. Evidence comes from the supplied topic, the six-pap
 
 Deployment clarification, 13 November: the user selected Azure infrastructure while preserving self-hosted Docker models. References to a “local agent/model” below mean models inside our own deployment, now supporting an Azure VM and a local fallback. Private Blob backups add recovery, not a new LLM hypothesis. See the [Azure plan](../design/azure-and-student-services.md); the original paper review and research questions remain unchanged.
 
-## Recommended thesis direction
+## Approved thesis title and scope
 
-Original title: **A Data Engineering Framework for Industrial Visual Defect Detection Using Machine Learning**.
+| Language | Permanently approved title |
+|---|---|
+| English | **A Machine Learning Framework for Industrial Visual Defect Detection and Intelligent Analysis** |
+| Chinese | **面向工业视觉缺陷检测与智能分析的机器学习框架** |
 
-Recommended title to discuss with the supervisor: **A Data Engineering Framework for Industrial Visual Defect Detection and Evidence-Grounded Analysis Using a Local LLM Agent**.
+The owner fixed both title forms on 1 December 2026 for VisionQ v1.0 and future v2.0 development. Topic 3 of the [original proposal](../Thesis%20Proposal.docx) records the project's starting point.
 
-Keep the approved title if the university requires it; the objectives and report must still make the LLM contribution explicit. The latest user requirements make local LLM research central, require completion of the project and report within November, and support MCP/RAG where they have a clear purpose.
-
-The topic is suitable as an undergraduate systems research project if the detector is kept modest and the research centers on trustworthy data and answers. Training YOLO and drawing a dashboard alone would leave the LLM requirement unmet and provide a weak research comparison. The proposed contribution is a reproducible framework plus an empirical study of a local agent that combines exact database metrics, retrieved documentation, provenance and claim verification.
+VisionQ integrates supervised defect detection, model training and evaluation, inspection analytics, and self-hosted LLM retrieval and question answering. Structured evidence and claim verification connect answers to database metrics and retrieved documentation. Data engineering supplies the reproducible data pipeline and provenance that support these capabilities, and remains a research contribution in its own right.
 
 ### Research questions
 

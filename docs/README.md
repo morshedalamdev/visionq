@@ -2,6 +2,14 @@
 
 **Owner-accepted engineering freeze, 1 December 2026.** VisionQ v1.0 is deployed at `c3cc18fa9da62ac15a6da6d7bcac3e1a06772496`. M1–M5 and M6.T1 are formally closed under their recorded exceptions. M5 was executed and inconclusive. Disconnected dual-model restart remains deferred until after the defense. M6.T2–T4 continue as academic deliverables. Only a defense-critical defect with prior owner approval can reopen implementation. See the [deployment verification guide](operations/release-verification.md) and [formal M5 closure](operations/m5t4-heldout-results.md). The December 3 defense is scheduled for 09:00 China time.
 
+## Approved thesis title
+
+**A Machine Learning Framework for Industrial Visual Defect Detection and Intelligent Analysis**
+
+**面向工业视觉缺陷检测与智能分析的机器学习框架**
+
+The owner approved this title for VisionQ v1.0 and future v2.0 development. M6.T2 and M6.T3 remain open pending the completion date, any remaining administrative requirements, and the owner's final approval. See the [academic scope](research/topic-and-literature.md#approved-thesis-title-and-scope) and [project state](agent/PROJECT_STATE.md#thesis-closure-status).
+
 ## Read in this order
 
 | Document | Purpose |
