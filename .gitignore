@@ -1,27 +1,31 @@
-# Local instructions
+# Local documents, datasets, model files, and runtime artifacts
 /AGENTS.md
-/dataset/
 /docs/agent/
-/docs/review/
-
-# Private runtime configuration and generated research material
+/docs/decision/
+/docs/plan/
+/dno/
+/dataset/
+/datasets/
+/data/
+/artifacts/
+/output/
+/models/
 .env
 .env.*
 !.env.example
-/data/
-/artifacts/
 
-# Local operating-system and frontend build inputs
+# Tooling and generated output
 .DS_Store
-node_modules/
 .venv*/
 __pycache__/
 *.py[cod]
+*.egg-info/
 .pytest_cache/
 .ruff_cache/
-*.egg-info/
 .coverage
 htmlcov/
+node_modules/
 build/
 dist/
-/dno/
+playwright-report/
+test-results/
