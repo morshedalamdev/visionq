@@ -1,0 +1,43 @@
+name: visionq-v2-dev
+services:
+  db:
+    image: postgres:19-alpine@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
+    environment:
+      POSTGRES_DB: visionq_v2
+      POSTGRES_USER: visionq_dev
+      POSTGRES_PASSWORD: ${VISIONQ_DB_PASSWORD:?Set the local database password}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [database]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "visionq_dev", "-d", "visionq_v2"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  workspace:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: visionq_v2
+      PGUSER: visionq_dev
+      PGPASSWORD: ${VISIONQ_DB_PASSWORD:?Set the local database password}
+      PGCONNECT_TIMEOUT: "3"
+      PGOPTIONS: "-c statement_timeout=3000"
+    ports:
+      - "127.0.0.1:${VISIONQ_PORT:-8020}:8000"
+    networks: [default, database]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+networks:
+  database:
+    internal: true
+volumes:
+  pgdata:

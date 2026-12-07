@@ -1,0 +1,101 @@
+# Local development
+
+## Local HTTP contract
+
+| GET path | Expected response |
+|---|---|
+| `/health/live` | 200 `{"status":"alive"}` even when PostgreSQL is unavailable |
+| `/health/ready` | 200 `{"status":"ready"}` only when PostgreSQL answers, the Alembic revision matches the application head and the baseline columns are readable. Otherwise 503 `{"status":"not_ready"}`. |
+| `/api/v1/dev/fixture` | 200 `{"id":"timber-001","label":"Synthetic timber"}` after loading. Before loading, a migrated database returns 404. A database error returns 503. |
+
+## Start from a clean checkout
+
+Use the repository root on the 16 GiB M4 Mac. Start Docker Desktop with
+Linux containers, BuildKit and Compose v2.20 or newer. Have a POSIX shell,
+OpenSSL, curl, a browser and a free TCP port 8020. The first build needs
+access to Docker Hub, GHCR, PyPI and npm. Docker supplies Python 3.13,
+uv, Node 24, npm and PostgreSQL 19. No host language tooling, private
+files, model weights or Azure access are needed.
+
+Use one shell for the following commands. Generate the local password once
+per new database. Keep the ignored `.env` while retaining its volume.
+The guard preserves an existing file. If one already exists, make sure
+it defines `VISIONQ_DB_PASSWORD` for this project.
+
+```sh
+test -e .env || (umask 077 && printf 'VISIONQ_DB_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .env)
+export COMPOSE_PROJECT_NAME="visionq-v2-smoke-$(openssl rand -hex 4)"
+docker compose build
+docker compose up -d --wait
+docker compose ps
+```
+
+The unique project name gives this smoke run a fresh database and networks.
+For repeated development, use `export COMPOSE_PROJECT_NAME=visionq-v2-dev`
+instead and keep the same name on subsequent runs. Use
+`export VISIONQ_PORT=8021` before startup if needed and adjust the URLs below.
+The build uses `uv sync --locked` and `npm ci`, type-checks TypeScript and
+bundles the frontend. FastAPI serves the built shell and API on one origin.
+Rebuild after source edits with `docker compose up -d --build --wait`.
+
+## Verify a fresh database
+
+Run the following once after startup. This script checks the loopback binding
+and PostgreSQL port isolation, checks liveness and pre-migration 503, applies
+Alembic, checks readiness and the empty fixture response, loads the same row
+twice, checks its JSON and verifies the root HTML.
+
+```sh
+sh tests/integration/bootstrap.sh
+```
+
+Open [the workspace](http://127.0.0.1:8020/) in a browser. Expect **Ready**,
+Inspection and Chat side by side, and **Synthetic timber** with ID
+`timber-001`. At 760 px or narrower, switch between the two views.
+The status refresh button repeats the checks. Upload and generation are
+disabled. The fixture is a synthetic database record with no photo or model
+output. The script checks HTML, so confirm the rendered UI separately.
+
+### Individual commands
+
+These are the manual equivalent of the script. On an existing volume, skip
+the initial 503 and 404 expectations if already migrated or seeded.
+Compose waits for workspace liveness to allow the operator to migrate
+an empty database. The separate readiness probe checks the schema.
+
+```sh
+curl -i http://127.0.0.1:8020/health/live
+curl -i http://127.0.0.1:8020/health/ready
+docker compose exec -T workspace alembic upgrade head
+docker compose exec -T workspace alembic current
+curl -i http://127.0.0.1:8020/health/ready
+curl -i http://127.0.0.1:8020/api/v1/dev/fixture
+docker compose exec -T workspace python -m storage.fixture
+curl -i http://127.0.0.1:8020/api/v1/dev/fixture
+```
+
+The baseline is `v2_0001`. Use a new Alembic revision for subsequent
+schema changes. The final request returns HTTP 200 and this body.
+
+```json
+{"id":"timber-001","label":"Synthetic timber"}
+```
+
+If readiness stays at 503, check `docker compose logs db workspace` and
+`docker compose exec -T workspace alembic current`. Verify that the database
+password belongs to the volume and the revision matches the application.
+
+## Stop
+
+For a disposable smoke run, confirm the project name in the same shell.
+The following command deletes only that project's containers, networks
+and database volume. Keep the guard so a regular development database survives.
+
+```sh
+case "$COMPOSE_PROJECT_NAME" in
+  visionq-v2-smoke-*) docker compose down --volumes ;;
+  *) docker compose down ;;
+esac
+```
+
+For routine development, `docker compose down` keeps the database.

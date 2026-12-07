@@ -1,0 +1,82 @@
+:root {
+  font-family: "Inter Variable", system-ui, sans-serif;
+  color: #1a2034;
+  background: #f5f6fa;
+  --line: #e3e5ec;
+  --accent: #6548dc;
+  --muted: #606980;
+}
+* { box-sizing: border-box; }
+body, h1, h2, h3, p { margin: 0; }
+button, input { font: inherit; color: inherit; }
+button { border: 0; background: transparent; cursor: pointer; }
+button:disabled { cursor: default; }
+button:focus-visible { outline: 2px solid var(--accent); }
+header, .brand, .environment, .title, .status, h2, footer, .composer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header, .title { justify-content: space-between; }
+header {
+  height: 72px;
+  background: white;
+  border-bottom: 1px solid var(--line);
+  padding: 0 max(5vw, (100vw - 1320px) / 2);
+}
+.brand { font-size: 22px; letter-spacing: -.9px; font-weight: 740; }
+.brand svg, h2 svg, .bubble { color: var(--accent); }
+.environment, .status, footer { font-size: 13px; font-weight: 500; color: var(--muted); }
+main { width: min(90%, 1320px); margin: 0 auto; padding: 34px 0; }
+h1 { font-size: 28px; letter-spacing: -1px; font-weight: 660; }
+.title { margin-bottom: 22px; }
+.status { gap: 8px; }
+.status i { width: 8px; height: 8px; border-radius: 50%; background: #df9836; }
+.status .ready { background: #16956b; }
+.status button { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 8px; }
+.status button:hover { background: #e8eaf3; color: var(--accent); }
+nav { display: none; }
+.panels { display: grid; grid-template-columns: minmax(0, 2fr) minmax(320px, 1fr); gap: 20px; }
+section {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  min-width: 0;
+  min-height: clamp(490px, 100dvh - 202px, 840px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 2px 5px #2d365508;
+}
+h2 { border-bottom: 1px solid var(--line); padding: 21px 24px; font-weight: 620; font-size: 17px; letter-spacing: -.4px; }
+h2 svg { width: 20px; height: 20px; }
+.badge { font-size: 12px; font-weight: 540; letter-spacing: 0; color: #5942ba; background: #f0edff; border-radius: 6px; padding: 4px 8px; margin-left: auto; }
+.center { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 28px; text-align: center; }
+.timber { width: min(270px, 90%); margin: -16px 0 20px; }
+h3 { font-size: 21px; font-weight: 630; letter-spacing: -.65px; }
+p { max-width: 360px; font-size: 14px; color: var(--muted); line-height: 1.65; margin-top: 9px; }
+footer { min-height: 58px; border-top: 1px solid var(--line); padding: 12px 24px; }
+code { margin-left: auto; font-size: 12px; }
+.bubble { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 20px; background: #f2efff; margin-bottom: 19px; }
+.chat h3 { font-size: 18px; }
+.chat p { max-width: 265px; }
+.composer { margin: 18px; border-radius: 12px; border: 1px solid var(--line); padding: 10px 10px 10px 14px; background: #fafafd; }
+input { flex: 1; font-size: 13px; min-width: 0; background: none; border: none; }
+input::placeholder { color: #70778a; }
+.composer button { border-radius: 8px; background: #e7e7f0; color: #777e95; padding: 7px; display: grid; }
+@media (max-width: 760px) {
+  header { height: 60px; }
+  .brand { font-size: 19px; gap: 6px; }
+  .environment, .status { font-size: 12px; gap: 6px; }
+  main { padding: 22px 0; }
+  h1 { font-size: 22px; }
+  .title { margin-bottom: 16px; flex-wrap: wrap; }
+  nav { display: flex; background: #e9eaf1; padding: 4px; border-radius: 10px; margin-bottom: 14px; }
+  nav button { flex: 1; padding: 9px; text-transform: capitalize; font-size: 14px; font-weight: 600; color: var(--muted); }
+  nav [aria-pressed=true] { color: var(--accent); background: white; border-radius: 7px; box-shadow: 0 1px 4px #21214515; }
+  .panels { display: block; }
+  [data-view=inspection] .chat, [data-view=chat] .inspection { display: none; }
+  section { min-height: max(440px, 100dvh - 215px); }
+  h2, footer { padding: 16px; }
+  footer { flex-wrap: wrap; }
+  .center { padding: 24px 16px; }
+}

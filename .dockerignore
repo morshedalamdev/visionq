@@ -1,0 +1,15 @@
+**
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!migrations/env.py
+!migrations/script.py.mako
+!migrations/versions/*.py
+!src/api/*.py
+!src/storage/*.py
+!src/web/package*.json
+!src/web/tsconfig.json
+!src/web/index.html
+!src/web/src/**/*.tsx
+!src/web/src/**/*.ts
+!src/web/src/**/*.css
