@@ -52,8 +52,11 @@ sh tests/integration/bootstrap.sh
 Open [the workspace](http://127.0.0.1:8020/) in a browser. Expect **Ready**,
 Inspection and Chat side by side, and **Synthetic timber** with ID
 `timber-001`. At 760 px or narrower, switch between the two views.
-The status refresh button repeats the checks. Upload and generation are
-disabled. The fixture is a synthetic database record with no photo or model
+The status refresh button repeats the checks. Inspection supports local image selection and review. The Submit client sends
+`POST /api/v1/batches` with an `Idempotency-Key` header, a `defect_type`
+field and ordered, repeated `files` parts. A 202 response supplies
+`batch_id`. The M2.T1 browser fixture supplies batch responses until
+M2.T2 implements intake. Chat generation is disabled. The fixture is a synthetic database record with no photo or model
 output. The script checks HTML, so confirm the rendered UI separately.
 
 ### Individual commands

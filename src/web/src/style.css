@@ -80,3 +80,14 @@ input::placeholder { color: #70778a; }
   footer { flex-wrap: wrap; }
   .center { padding: 24px 16px; }
 }
+.review { margin: 0; padding: 24px; border: 0; min-width: 0; flex: 1; }
+.review select, .review button { padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: white; font: inherit; }
+.review select { margin-left: 8px; }
+.drop { margin: 18px 0; padding: 18px; background: #f8f7ff; border: 1px dashed #aaa0cf; border-radius: 10px; }
+.review ol { padding-left: 24px; }
+.review li { padding: 6px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.review li img { width: 44px; height: 44px; object-fit: contain; vertical-align: middle; }
+.review li button { font-size: 13px; margin-left: 6px; }
+.review .submit { background: var(--accent); color: white; }
+.review button:disabled { opacity: .5; }
+.review [role=alert] { color: #933c24; }

@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client"
 import { ArrowUp, Database, Layers, MessageSquare, MessagesSquare, Monitor, RefreshCw, ScanLine } from "lucide-react"
 import "@fontsource-variable/inter"
 import { checkWorkspace, type WorkspaceState } from "./api/workspace"
-import { Timber } from "./Timber"
+import { Inspection } from "./Inspection"
 import "./style.css"
 
 function App() {
@@ -42,12 +42,8 @@ function App() {
       </nav>
       <div className="panels" data-view={view}>
         <section className="inspection" aria-labelledby="inspection">
-          <h2 id="inspection"><Layers />Inspection<span className="badge">Preview</span></h2>
-          <div className="center">
-            <Timber />
-            <h3>Timber inspection</h3>
-            <p>This area will show your photos and knot detections. Uploads are disabled in this preview.</p>
-          </div>
+          <h2 id="inspection"><Layers />Inspection</h2>
+          <Inspection />
           <footer>
             <Database size={16} />
             {state.status === "Ready"
