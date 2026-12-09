@@ -55,8 +55,9 @@ Inspection and Chat side by side, and **Synthetic timber** with ID
 The status refresh button repeats the checks. Inspection supports local image selection and review. The Submit client sends
 `POST /api/v1/batches` with an `Idempotency-Key` header, a `defect_type`
 field and ordered, repeated `files` parts. A 202 response supplies
-`batch_id`. The M2.T1 browser fixture supplies batch responses until
-M2.T2 implements intake. Chat generation is disabled. The fixture is a synthetic database record with no photo or model
+`batch_id`. PostgreSQL stores the ordered batch before acceptance. A separate worker reads
+private originals and publishes fixture outcomes to the same batch. The local
+Compose stack uses a single configured development caller. Chat generation is disabled. The fixture is a synthetic database record with no photo or model
 output. The script checks HTML, so confirm the rendered UI separately.
 
 ### Individual commands
@@ -77,7 +78,7 @@ docker compose exec -T workspace python -m storage.fixture
 curl -i http://127.0.0.1:8020/api/v1/dev/fixture
 ```
 
-The baseline is `v2_0001`. Use a new Alembic revision for subsequent
+The baseline is `v2_0001`. Batch intake requires `v2_0002`. Use a new Alembic revision for subsequent
 schema changes. The final request returns HTTP 200 and this body.
 
 ```json

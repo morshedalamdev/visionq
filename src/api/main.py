@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from api.batches import router
 from storage.database import engine
 from storage.fixture import FIXTURE_ID
 
@@ -59,5 +60,6 @@ def create_app() -> FastAPI:
             raise HTTPException(404, "Fixture not loaded")
         return Fixture.model_validate(row)
 
+    app.include_router(router)
     app.mount("/", StaticFiles(directory=ROOT / "src/web/dist", html=True), name="web")
     return app

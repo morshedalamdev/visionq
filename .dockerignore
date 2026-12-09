@@ -13,3 +13,4 @@
 !src/web/src/**/*.tsx
 !src/web/src/**/*.ts
 !src/web/src/**/*.css
+!src/worker/*.py

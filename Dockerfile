@@ -16,5 +16,7 @@ COPY migrations/ migrations/
 COPY src/api/ src/api/
 COPY src/storage/ src/storage/
 COPY --from=web /web/dist/ src/web/dist/
+COPY src/worker/ src/worker/
+RUN install -d -m 0700 -o 10001 -g 10001 /var/lib/visionq/artifacts
 USER 10001:10001
 CMD ["uvicorn", "api.main:create_app", "--factory", "--host", "0.0.0.0", "--port", "8000"]

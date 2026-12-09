@@ -17,16 +17,19 @@ services:
 
   workspace:
     build: .
+    image: ${COMPOSE_PROJECT_NAME:-visionq-v2-dev}-workspace
+    volumes: [artifacts:/var/lib/visionq/artifacts]
     depends_on:
       db:
         condition: service_healthy
-    environment:
+    environment: &app_env
+      VISIONQ_LOCAL_CALLER: local-fixture-user
       PGHOST: db
       PGDATABASE: visionq_v2
       PGUSER: visionq_dev
       PGPASSWORD: ${VISIONQ_DB_PASSWORD:?Set the local database password}
       PGCONNECT_TIMEOUT: "3"
-      PGOPTIONS: "-c statement_timeout=3000"
+      PGOPTIONS: "-c statement_timeout=30000"
     ports:
       - "127.0.0.1:${VISIONQ_PORT:-8020}:8000"
     networks: [default, database]
@@ -36,8 +39,20 @@ services:
       timeout: 3s
       retries: 12
 
+  worker:
+    image: ${COMPOSE_PROJECT_NAME:-visionq-v2-dev}-workspace
+    command: [python, -m, worker.main]
+    environment: *app_env
+    volumes: [artifacts:/var/lib/visionq/artifacts]
+    depends_on:
+      workspace:
+        condition: service_healthy
+    networks: [database]
+    restart: unless-stopped
+
 networks:
   database:
     internal: true
 volumes:
   pgdata:
+  artifacts:
