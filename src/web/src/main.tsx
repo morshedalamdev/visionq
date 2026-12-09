@@ -1,13 +1,29 @@
 import { useEffect, useState } from "react"
 import { createRoot } from "react-dom/client"
-import { ArrowUp, Database, Layers, MessageSquare, MessagesSquare, Monitor, RefreshCw, ScanLine } from "lucide-react"
+import { Database, Layers, MessageSquare, Monitor, RefreshCw, ScanLine } from "lucide-react"
 import "@fontsource-variable/inter"
 import { checkWorkspace, type WorkspaceState } from "./api/workspace"
 import { Inspection } from "./Inspection"
+import { Chat } from "./Chat"
 import "./style.css"
 
 function App() {
-  const [view, setView] = useState("inspection")
+  const [view, setView] = useState(sessionStorage.getItem("visionq.view") || "inspection")
+  function switchView(name: string) {
+    sessionStorage.setItem("visionq.view", name)
+    setView(name)
+  }
+  const [choose, setChoose] = useState(false)
+  function results() {
+    const batch = new URL(location.href).searchParams.get("batch")
+    setChoose(!batch)
+    switchView("inspection")
+    requestAnimationFrame(() => {
+      const target = document.getElementById(location.hash.slice(1)) ?? document.querySelector<HTMLElement>(batch ? ".results h3" : ".open-batch input")
+      target?.focus()
+      target?.scrollIntoView({block: "center"})
+    })
+  }
   const [state, setState] = useState<WorkspaceState>({ status: "Checking" })
   async function refresh() {
     setState({ status: "Checking" })
@@ -37,13 +53,14 @@ function App() {
       </div>
       <nav aria-label="Workspace view">
         {["inspection", "chat"].map(name =>
-          <button key={name} aria-pressed={view === name} onClick={() => setView(name)}>{name}</button>
+          <button key={name} aria-pressed={view === name} onClick={() => switchView(name)}>{name}</button>
         )}
       </nav>
       <div className="panels" data-view={view}>
         <section className="inspection" aria-labelledby="inspection">
           <h2 id="inspection"><Layers />Inspection</h2>
-          <Inspection />
+          <button className="chat-action" onClick={() => { switchView("chat"); requestAnimationFrame(() => document.getElementById("question")?.focus()) }}>Ask for help</button>
+          <Inspection choose={choose} />
           <footer>
             <Database size={16} />
             {state.status === "Ready"
@@ -53,15 +70,7 @@ function App() {
         </section>
         <section className="chat" aria-labelledby="chat">
           <h2 id="chat"><MessageSquare />Chat</h2>
-          <div className="center">
-            <div className="bubble"><MessagesSquare size={32} strokeWidth={1.6} /></div>
-            <h3>Ask about VisionQ</h3>
-            <p>Chat will answer questions about inspection and results using VisionQ help.</p>
-          </div>
-          <div className="composer">
-            <input disabled aria-label="Chat unavailable" placeholder="Chat is disabled in preview" />
-            <button disabled aria-label="Send message"><ArrowUp size={19} /></button>
-          </div>
+          <Chat results={results} />
         </section>
       </div>
     </main>

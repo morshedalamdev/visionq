@@ -17,6 +17,12 @@ const reasons: Record<string, string> = {
 }
 
 export function Results({ id }: { id: string }) {
+  const [selected, setSelected] = useState(location.hash.slice(1))
+  useEffect(() => {
+    const restore = () => setSelected(location.hash.slice(1))
+    window.addEventListener("hashchange", restore)
+    return () => window.removeEventListener("hashchange", restore)
+  }, [])
   const [batch, setBatch] = useState<Batch>()
   const [error, setError] = useState("")
   const [pending, setPending] = useState("")
@@ -54,7 +60,7 @@ export function Results({ id }: { id: string }) {
     } finally { setPending("") }
   }
   return <div className="results">
-    <h3>Inspection results</h3><p>Batch {id}</p>
+    <h3 tabIndex={-1}>Inspection results</h3><p>Batch {id}</p>
     {error && <p role="alert">{error} <button onClick={() => refresh(n => n + 1)}>Refresh results</button></p>}
     {!batch && !error && <p role="status">Loading batch…</p>}
     {batch && <>
@@ -64,7 +70,7 @@ export function Results({ id }: { id: string }) {
       <dl>{Object.entries({Submitted: batch.submitted, Processed: batch.processed, Failed: batch.failed,
         "Images with detections": batch.images_with_detections, "Total detections": batch.total_detections}).map(([k,v]) =>
           <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
-      <ol>{batch.items.map(item => <li key={item.id}><h4>{item.filename}</h4>
+      <ol>{batch.items.map(item => <li key={item.id} tabIndex={-1} id={"image-" + item.id} aria-current={selected === "image-" + item.id || undefined}><h4><a href={"#image-" + item.id}>{item.filename}</a></h4>
         <p>{item.retrying ? "Retrying" : item.state}</p>
         <div className="views">{[[item.original, "Original"], [item.overlay, "Overlay"]].map(([src, label]) =>
           src && <figure key={label}><a href={src} target="_blank" rel="noreferrer">

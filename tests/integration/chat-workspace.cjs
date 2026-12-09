@@ -1,0 +1,92 @@
+// Run against an isolated indexed Compose stack with fixture probes enabled.
+const assert = require('node:assert/strict')
+const { execFileSync } = require('node:child_process')
+const { chromium } = require('playwright')
+
+async function run() {
+  const [origin, envFile] = process.argv.slice(2)
+  const generations = () => (execFileSync('docker', ['compose','--env-file',envFile,'logs','generation'],
+    {encoding:'utf8'}).match(/fixture history sha256/g) || []).length
+  const browser = await chromium.launch({channel:'chrome'})
+  try {
+    const page = await browser.newPage()
+    const button = name => page.getByRole('button',{name,exact:true})
+    const rows = page.locator('.turns > li')
+    const posts = []
+    page.on('request', r => { if (r.method() === 'POST') posts.push(r.url()) })
+    await page.goto(origin)
+    const png = await page.evaluate(() => document.createElement('canvas').toDataURL().split(',')[1])
+    await page.getByLabel('Defect type').selectOption('dead_knot')
+    await page.locator('input[multiple]').setInputFiles({name:'board.png',mimeType:'image/png',buffer:Buffer.from(png,'base64')})
+    await button('Submit').click()
+    await page.getByText('No detections found',{exact:true}).waitFor()
+    await page.reload()
+    await button('Ask for help').click()
+    const send = async text => {
+      await page.getByLabel('Chat question').fill(text)
+      await button('Send').click()
+    }
+    await send('What is the maximum file size?')
+    await rows.nth(0).waitFor()
+    await send('Can you repeat that?')
+    await rows.nth(1).waitFor()
+    const transcript = await rows.allTextContents()
+    assert.match(transcript[0], /10 MiB/)
+    assert.match(transcript[1], /You asked/)
+    const before = posts.length
+    const saved = page.url()
+    await page.reload()
+    await rows.nth(1).waitFor()
+    assert.deepEqual(await rows.allTextContents(),transcript)
+    await page.getByText('No detections found',{exact:true}).waitFor()
+    assert.equal(page.url(),saved)
+    assert.equal(posts.length,before)
+    console.log('Desktop: two ordered turns and batch restored; zero reload POSTs')
+
+    await page.setViewportSize({width:390,height:844})
+    const calls = generations()
+    await button('View inspection results').click()
+    await page.getByRole('link',{name:'board.png',exact:true}).click()
+    const selected = page.url()
+    await button('Ask for help').click()
+    await page.reload()
+    await button('View inspection results').click()
+    await page.locator('.results li[aria-current=true]').waitFor()
+    assert.equal(page.url(),selected)
+    await button('New inspection').click()
+    await button('Ask for help').click()
+    await button('View inspection results').click()
+    await page.getByText('Choose a saved batch to view its results.').waitFor()
+    await button('Ask for help').click()
+    assert.deepEqual(await rows.allTextContents(),transcript)
+    assert.equal(generations(),calls)
+    console.log('Mobile: batch, image and empty selection destinations passed; zero generation calls')
+
+    await page.goto(selected)
+    await rows.nth(1).waitFor()
+    const keys = []
+    await page.route('**/messages', async route => {
+      keys.push(route.request().headers()['idempotency-key'])
+      if (keys.length === 1) {
+        const response = await route.fetch()
+        assert.equal((await response.json()).outcome,'unavailable')
+        await route.abort()
+      } else await route.continue()
+    })
+    await send('What are the pixel limits?')
+    await page.getByText(/Delivery unconfirmed/).waitFor()
+    await button('View inspection results').click()
+    await page.getByText('No detections found',{exact:true}).waitFor()
+    await button('Ask for help').click()
+    await button('Retry delivery').click()
+    await button('Try as a new message').waitFor()
+    assert.equal(keys.length,2)
+    assert.equal(keys[0],keys[1])
+    await page.reload()
+    await button('Try as a new message').waitFor()
+    assert.equal(await rows.count(),3)
+    assert.match(await rows.last().innerText(),/temporarily unavailable/)
+    console.log('Failure: saved timeout, interrupted response and same-key replay; one additional saved turn')
+  } finally { await browser.close() }
+}
+run().catch(error => {console.error(error); process.exitCode=1})
