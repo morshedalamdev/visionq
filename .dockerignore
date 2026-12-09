@@ -14,3 +14,6 @@
 !src/web/src/**/*.ts
 !src/web/src/**/*.css
 !src/worker/*.py
+!src/retrieval/*.py
+!docs/help/active.toml
+!docs/help/published/*/*.md

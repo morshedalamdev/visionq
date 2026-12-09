@@ -118,3 +118,44 @@ esac
 ```
 
 For routine development, `docker compose down` keeps the database.
+
+## Approved help retrieval
+
+From the project root, run these commands against the local Compose stack
+after building the workspace image.
+
+```sh
+docker compose exec -T workspace alembic upgrade head
+docker compose exec -T workspace python -m retrieval.index
+docker compose exec -T workspace python -m retrieval 'When can I retry an individual failed image?'
+```
+
+The Python entry point is `retrieval.retrieve(question)`. The CLI prints the same
+result as JSON. An evidence result contains up to three ranked passages, each
+with document ID, section ID, revision, document title, heading and passage text.
+For example, the retry question returns `recovery#retry@r2`. A no-evidence result
+contains `"outcome": "no_evidence"` and an empty passage list.
+
+Keep Markdown revisions under `docs/help/published/<document-id>/rN.md`.
+Use one document title and section headings such as `## Image capture {#capture}`.
+Keep the section ID when editing a heading. Place material awaiting review under
+`docs/help/drafts/`. To activate reviewed changes, add a new revision, set its
+document entry in `docs/help/active.toml`, rebuild the image and rerun the
+index command. The manifest lists the whole active corpus. A single transaction
+switches every entry. Re-indexing reuses unchanged revisions. An attempt to change
+the bytes of an already indexed revision fails and rolls back the switch.
+
+Search uses PostgreSQL English full-text search over section headings and
+passage bodies. After a small set of question and synonym normalizations,
+all remaining non-stopword terms must match one active passage, including any
+unfamiliar subject. A question containing only generic workspace terms such
+as “image” also yields no evidence. Matching passages are ranked by cover
+density with higher weight for headings. This conservative lexical rule can
+abstain on paraphrases with vocabulary outside the corpus.
+
+Run the three PostgreSQL checks with the source corpus mounted read-only so
+the fixture can exercise a draft. Its temporary revision switches roll back.
+
+```sh
+docker compose run --rm --no-deps -T -v ./docs/help:/app/docs/help:ro workspace python - < tests/integration/help-retrieval.py
+```
