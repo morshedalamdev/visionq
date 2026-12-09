@@ -17,3 +17,4 @@
 !src/retrieval/*.py
 !docs/help/active.toml
 !docs/help/published/*/*.md
+!src/chat/*.py

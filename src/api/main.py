@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
+from api.chat import router as chat_router
 from api.batches import router
 from api.results import router as results_router
 from storage.database import engine
@@ -61,6 +62,7 @@ def create_app() -> FastAPI:
             raise HTTPException(404, "Fixture not loaded")
         return Fixture.model_validate(row)
 
+    app.include_router(chat_router)
     app.include_router(router)
     app.include_router(results_router)
     app.mount("/", StaticFiles(directory=ROOT / "src/web/dist", html=True), name="web")

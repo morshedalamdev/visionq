@@ -13,6 +13,7 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=from=uv,source=/uv,target=/bin/uv uv sync --locked --no-dev --no-cache
 COPY alembic.ini ./
 COPY migrations/ migrations/
+COPY src/chat/ src/chat/
 COPY src/api/ src/api/
 COPY src/storage/ src/storage/
 COPY src/retrieval/ src/retrieval/

@@ -23,6 +23,9 @@ services:
       db:
         condition: service_healthy
     environment: &app_env
+      VISIONQ_GENERATION_URL: http://generation:8001/generate
+      VISIONQ_GENERATION_VERSION: fixture-v1
+      VISIONQ_GENERATION_TIMEOUT: "2"
       VISIONQ_LOCAL_CALLER: local-fixture-user
       PGHOST: db
       PGDATABASE: visionq_v2
@@ -32,12 +35,19 @@ services:
       PGOPTIONS: "-c statement_timeout=30000"
     ports:
       - "127.0.0.1:${VISIONQ_PORT:-8020}:8000"
-    networks: [default, database]
+    networks: [default, database, chat]
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/live', timeout=2)"]
       interval: 5s
       timeout: 3s
       retries: 12
+
+  generation:
+    image: ${COMPOSE_PROJECT_NAME:-visionq-v2-dev}-workspace
+    command: [uvicorn, chat.fixture:app, --host, 0.0.0.0, --port, "8001", --no-access-log]
+    environment:
+      VISIONQ_CHAT_FIXTURE_PROBES: ${VISIONQ_CHAT_FIXTURE_PROBES:-0}
+    networks: [chat]
 
   worker:
     image: ${COMPOSE_PROJECT_NAME:-visionq-v2-dev}-workspace
@@ -51,6 +61,8 @@ services:
     restart: unless-stopped
 
 networks:
+  chat:
+    internal: true
   database:
     internal: true
 volumes:

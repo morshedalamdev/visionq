@@ -159,3 +159,38 @@ the fixture can exercise a draft. Its temporary revision switches roll back.
 ```sh
 docker compose run --rm --no-deps -T -v ./docs/help:/app/docs/help:ro workspace python - < tests/integration/help-retrieval.py
 ```
+
+## Local text Chat API
+
+After migration and help indexing, create a conversation with
+`POST /api/v1/conversations`. Send `{"text":"What is the maximum file size?"}`
+to `POST /api/v1/conversations/{id}/messages` with a unique `Idempotency-Key`.
+Reopen the conversation with `GET /api/v1/conversations/{id}`. Access uses
+the same configured local caller as inspection. Render the answer as text.
+Each turn includes its position, stable ID, retrieved references and checked
+sources. Reusing a key returns the saved turn. Changing its text returns 409.
+To request a fresh attempt after a recorded generation error, use a new key.
+
+The workspace sends the private adapter at most two previous question/answer
+pairs, the current question and up to three current published passages. The
+M4 fixture returns approved passage text. “Can you repeat that?” retrieves
+the previous topic again. “Does my uploaded image have a knot?” exercises the
+fixed inspection redirect. These are deterministic integration examples.
+Model integration and semantic routing qualification remain open.
+
+To exercise the three API scenarios on a disposable local Compose project,
+use the database password and project setup above, then run:
+
+```sh
+export VISIONQ_CHAT_FIXTURE_PROBES=1
+docker compose build workspace
+docker compose up -d --wait --pull never
+docker compose exec -T workspace alembic upgrade head
+docker compose exec -T workspace python -m retrieval.index
+docker compose exec -T workspace python - < tests/integration/chat-turns.py
+docker compose logs generation
+```
+
+The probe setting enables synthetic fault responses and history digests
+for this test run. Compare the follow-up history digest printed by the
+test with the digest emitted by the fixture.
