@@ -21,18 +21,19 @@ def claim():
         db.execute("""
             UPDATE batch_items SET state='failed', lease_until=NULL,
                 outcome='{"error":"lease_exhausted","recoverable":true}'
-            WHERE state='running' AND lease_until <= now() AND attempts >= %s
+            WHERE state='running' AND lease_until <= now() AND attempts - retry_base >= %s
         """, (MAX_ATTEMPTS,))
         return db.execute("""
             WITH next AS (
                 SELECT i.id,b.defect_type FROM batch_items i JOIN batches b ON b.id=i.batch_id
-                WHERE i.state='queued' OR (i.state='running' AND i.lease_until <= now() AND i.attempts < %s)
+                WHERE i.state='queued' OR (i.state='running' AND i.lease_until <= now() AND i.attempts - i.retry_base < %s)
                 ORDER BY b.created_at,i.position FOR UPDATE OF i SKIP LOCKED LIMIT 1
             )
-            UPDATE batch_items i SET state='running', attempts=attempts+1, attempt_id=%s,
+            UPDATE batch_items i SET state='running', attempts=attempts+1, attempt_id=
+                CASE WHEN i.state='queued' THEN coalesce(i.attempt_id,%s) ELSE %s END,
                 lease_until=clock_timestamp()+make_interval(secs => %s)
             FROM next WHERE i.id=next.id RETURNING i.*,next.defect_type
-        """, (MAX_ATTEMPTS, uuid4(), LEASE_SECONDS)).fetchone()
+        """, (MAX_ATTEMPTS, uuid4(), uuid4(), LEASE_SECONDS)).fetchone()
 
 
 def detect(image, defect):

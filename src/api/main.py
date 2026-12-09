@@ -11,6 +11,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from api.batches import router
+from api.results import router as results_router
 from storage.database import engine
 from storage.fixture import FIXTURE_ID
 
@@ -61,5 +62,6 @@ def create_app() -> FastAPI:
         return Fixture.model_validate(row)
 
     app.include_router(router)
+    app.include_router(results_router)
     app.mount("/", StaticFiles(directory=ROOT / "src/web/dist", html=True), name="web")
     return app

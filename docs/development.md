@@ -78,7 +78,7 @@ docker compose exec -T workspace python -m storage.fixture
 curl -i http://127.0.0.1:8020/api/v1/dev/fixture
 ```
 
-The baseline is `v2_0001`. Batch intake requires `v2_0002`. Use a new Alembic revision for subsequent
+The baseline is `v2_0001`. Batch intake starts at `v2_0002`. Saved results and individual retry require `v2_0003`. Use a new Alembic revision for subsequent
 schema changes. The final request returns HTTP 200 and this body.
 
 ```json
@@ -88,6 +88,21 @@ schema changes. The final request returns HTTP 200 and this body.
 If readiness stays at 503, check `docker compose logs db workspace` and
 `docker compose exec -T workspace alembic current`. Verify that the database
 password belongs to the volume and the revision matches the application.
+
+## Saved inspection results
+
+Open a batch from the workspace using its saved ID or bookmark `/?batch=<uuid>`.
+The workspace reads `GET /api/v1/batches/{id}`. Counts and ordered items share
+a PostgreSQL statement snapshot. The same rows are available from the
+`/items` endpoint. Each item supplies owner-scoped original and available
+overlay URLs, saved detections, state and retry eligibility.
+
+For a recoverable failure the workspace posts to
+`/api/v1/batches/{id}/items/{item_id}/retry` with the failed attempt ID
+as its Idempotency-Key. A 202 receipt identifies the newly reserved attempt.
+Replays return that acceptance receipt even after the worker finishes.
+Read the batch to see its current state. A new operator retry receives a
+fresh lease-recovery budget while keeping the lifetime attempt count.
 
 ## Stop
 

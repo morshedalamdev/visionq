@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react"
 import { fileLimit, KeyConflict, submitBatch, timberDefects, type Defect } from "./api/batches"
 
+import { Results } from "./Results"
+
 const accept = "image/jpeg,image/png,.jpg,.jpeg,.png"
 type Entry = { id: string; file: File; url: string; error: string }
 async function inspect(file: File) {
@@ -22,6 +24,22 @@ async function inspect(file: File) {
 }
 
 export function Inspection() {
+  const currentId = () => new URL(location.href).searchParams.get("batch") ?? ""
+  const [batchId, setBatchId] = useState(currentId)
+  const [enteredId, setEnteredId] = useState("")
+  useEffect(() => {
+    const restore = () => { setBatchId(currentId()); setMessage("") }
+    window.addEventListener("popstate", restore)
+    return () => window.removeEventListener("popstate", restore)
+  }, [])
+  function navigate(id: string) {
+    const url = new URL(location.href)
+    if (id) url.searchParams.set("batch", id)
+    else url.searchParams.delete("batch")
+    history.pushState(null, "", url)
+    setBatchId(id)
+    setMessage("")
+  }
   const [defect, setDefect] = useState<Defect | "">("")
   const [items, setItems] = useState<Entry[]>([])
   const [busy, setBusy] = useState(false)
@@ -66,12 +84,18 @@ export function Inspection() {
       items.forEach(release)
       setItems([])
       key.current = ""
+      navigate(id)
       setMessage(`Batch ${id} accepted.`)
     } catch (error) {
       if (error instanceof KeyConflict) key.current = ""
       setMessage(error instanceof Error ? error.message : "Submission failed. Try again.")
     } finally { setBusy(false) }
   }
+  if (batchId) return <div className="batch-view">
+    {message && <p role="status">{message}</p>}
+    <Results key={batchId} id={batchId} />
+    <button onClick={() => navigate("")}>New inspection</button>
+  </div>
   return <fieldset className="review" disabled={busy}>
     <label>Defect type <select value={defect} onChange={e => { edited(); setDefect(e.target.value as Defect) }}>
       <option value="">Choose a defect</option><option value="live_knot">Live knot</option><option value="dead_knot">Dead knot</option>
@@ -93,5 +117,9 @@ export function Inspection() {
     </li>)}</ol>
     <button className="submit" disabled={blocked} onClick={submit}>Submit</button>
     <p role="status">{busy ? "Working…" : message}</p>
+    <form className="open-batch" onSubmit={e => { e.preventDefault(); if (enteredId.trim()) navigate(enteredId.trim()) }}>
+      <label>Saved batch ID <input value={enteredId} onChange={e => setEnteredId(e.target.value)} /></label>
+      <button disabled={!enteredId.trim()}>Open batch</button>
+    </form>
   </fieldset>
 }
