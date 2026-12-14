@@ -1,0 +1,9 @@
+{
+  "kind":"real", "image":"", "sha256":"", "piece_id":"", "capture_id":"",
+  "source_id":"", "source":"", "owner":"", "independent_source":false,
+  "source_evidence":{"path":"","sha256":""},
+  "permission_granted":false, "use":"noncommercial RF-DETR Nano pilot validation",
+  "location":"private Kaggle Free notebook", "permission_evidence":{"path":"","sha256":""},
+  "custodian":"", "holdouts_clear":false, "custodian_evidence":{"path":"","sha256":""},
+  "reviewer":"", "reviewed":false, "group":"", "boxes":[], "reviewed_knot_free":false
+}
