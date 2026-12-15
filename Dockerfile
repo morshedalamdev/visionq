@@ -13,11 +13,8 @@ COPY pyproject.toml uv.lock ./
 RUN --mount=from=uv,source=/uv,target=/bin/uv uv sync --locked --no-dev --no-cache
 COPY alembic.ini ./
 COPY migrations/ migrations/
-COPY src/chat/ src/chat/
 COPY src/api/ src/api/
 COPY src/storage/ src/storage/
-COPY src/retrieval/ src/retrieval/
-COPY docs/help/ docs/help/
 COPY --from=web /web/dist/ src/web/dist/
 COPY src/worker/ src/worker/
 RUN install -d -m 0700 -o 10001 -g 10001 /var/lib/visionq/artifacts

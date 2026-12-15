@@ -25,14 +25,31 @@ def verify_export(root, manifest):
             "export training membership differs")
     inventory = root / "valid/validation-inventory.json"
     require(digest(inventory) == manifest["valid"]["inventory_sha256"], "validation inventory differs")
-    result, expected = assess(load(inventory), inventory.parent, hashes)
+    intake = load(inventory)
+    result, expected = assess(intake, inventory.parent, hashes)
     require(result["ready"], f"validation blocked: {result}")
     annotations = root / "valid/_annotations.coco.json"
     require(digest(annotations) == manifest["valid"]["annotations_sha256"] and load(annotations) == expected,
             "export validation annotations differ")
     files = manifest["valid"]["files"]
-    require({row["image"]: row["sha256"] for row in load(inventory)["boards"]} ==
+    require({row["image"]: row["sha256"] for row in intake["boards"]} ==
             {name: entry["sha256"] for name, entry in files.items()}, "export validation membership differs")
+    if result["admission"] == "prospective":
+        require(digest(root / "pilot-manifest.json") ==
+                "aaf6c4c8dcae3c29d2d5bb2ddb023dd058788dcf06b9c0a3a74de6c16239d78b",
+                "pilot manifest differs from the reserved split")
+        allowed = {"pilot-manifest.json", "training-manifest.json", "train.coco.json",
+                   "train/_annotations.coco.json", "valid/validation-inventory.json",
+                   "valid/_annotations.coco.json", "valid/reservation.json", "valid/attribution.json"}
+        allowed.update("train/" + name for name in expected_files)
+        allowed.update("valid/" + name for name in files)
+        require(load(root / "pilot-manifest.json") == manifest, "unexpected manifest")
+        actual = set()
+        for path in root.rglob("*"):
+            require(not path.is_symlink(), "unexpected package link")
+            if not path.is_dir():
+                actual.add(path.relative_to(root).as_posix())
+        require(actual == allowed, "unexpected pilot files")
 
 
 def main():

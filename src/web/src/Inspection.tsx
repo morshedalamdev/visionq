@@ -23,7 +23,7 @@ async function inspect(file: File) {
     ? "Resize to at most 4,096 pixels per axis and 13 million pixels total." : ""
 }
 
-export function Inspection({ choose }: { choose: boolean }) {
+export function Inspection() {
   const currentId = () => new URL(location.href).searchParams.get("batch") ?? ""
   const [batchId, setBatchId] = useState(currentId)
   const [enteredId, setEnteredId] = useState("")
@@ -119,7 +119,6 @@ export function Inspection({ choose }: { choose: boolean }) {
     <button className="submit" disabled={blocked} onClick={submit}>Submit</button>
     <p role="status">{busy ? "Working…" : message}</p>
     <form className="open-batch" onSubmit={e => { e.preventDefault(); if (enteredId.trim()) navigate(enteredId.trim()) }}>
-      {choose && <p role="status">Choose a saved batch to view its results.</p>}
       <label>Saved batch ID <input value={enteredId} onChange={e => setEnteredId(e.target.value)} /></label>
       <button disabled={!enteredId.trim()}>Open batch</button>
     </form>

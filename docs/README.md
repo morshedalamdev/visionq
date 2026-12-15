@@ -2,6 +2,10 @@
 
 Start with the [model-free development setup](development.md) to build the workspace and verify the synthetic fixture.
 
+The M4 Mac runs development with fixtures. Kaggle Free runs training and
+notebook qualification for RF-DETR Nano. The hosted app
+requires acceptance on its selected deployment environment.
+
 The [system design and development plan](design/visionq-v2-system-design-and-development-plan.md)
 covers product scope, architecture, request flows, milestones, and acceptance
 evidence. Detailed task plans, dataset intake records, and QA evidence are kept

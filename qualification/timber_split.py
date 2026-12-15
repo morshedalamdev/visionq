@@ -15,6 +15,10 @@ MIX = {"live_only": 6, "dead_only": 5, "knot_free": 5}
 CATEGORIES = [{"id": 0, "name": "live_knot"}, {"id": 1, "name": "dead_knot"}]
 USE = "noncommercial RF-DETR Nano pilot validation"
 LOCATION = "private Kaggle Free notebook"
+# This canonical inventory pins the reviewed boxes, image identities and digests of
+# the attribution and the PM-authorized reservation. The caller cannot replace it.
+RESERVED_INVENTORY = "27a2b6bc99ad1ce62be8d317eccd332e9aa03b6497429d5c32a90772e1c6e442"
+RESERVED_TRAIN_IMAGES = "8f5258dbce34c19673893a108af94c71f7ce7dcb50cc8195bf9679d0a45da2ee"
 
 
 def require(ok, message):
@@ -58,14 +62,21 @@ def identity(value):
     return value.strip().casefold() if isinstance(value, str) else ""
 
 
-def check_board(row, root, train_hashes):
-    for key in ("piece_id", "capture_id", "owner", "source", "source_id", "reviewer", "custodian"):
+def check_board(row, root, train_hashes, *, prospective=False):
+    for key in ("piece_id", "capture_id", "owner", "source", "source_id", "reviewer"):
         require(identity(row.get(key)), f"missing {key}")
     provenance = re.sub(r"[^a-z0-9]", "", identity(row["source"]) + identity(row["source_id"]))
     require(all(token not in provenance for token in ("vnwoodknot", "vnst548g5n")), "overlapping source")
-    require(row["independent_source"] is True and row["holdouts_clear"] is True, "source or cohort unconfirmed")
+    require(row["independent_source"] is True, "source unconfirmed")
+    if prospective:
+        require(row["holdouts_clear"] is False and "custodian_evidence" not in row, "mixed cohort evidence")
+        proof = "reservation_evidence"
+    else:
+        require(row["holdouts_clear"] is True and identity(row.get("custodian"))
+                and "reservation_evidence" not in row, "cohort unconfirmed")
+        proof = "custodian_evidence"
     require(row["permission_granted"] is True and row["use"] == USE and row["location"] == LOCATION, "permission scope")
-    for key in ("source_evidence", "permission_evidence", "custodian_evidence"):
+    for key in ("source_evidence", "permission_evidence", proof):
         ref = row[key]
         require(sha(member(root, ref["path"])) == ref["sha256"], f"{key} mismatch")
     image = member(root, row["image"])
@@ -93,6 +104,15 @@ def assess(inventory, root, train_hashes, *, synthetic_test=False):
     kind = "synthetic" if synthetic_test else "real"
     require(inventory["kind"] == kind and isinstance(inventory["boards"], list), "inventory kind")
     boards = inventory["boards"]
+    admission = inventory.get("admission", "compared")
+    require(admission in ("compared", "prospective"), "unknown admission method")
+    prospective = admission == "prospective"
+    if prospective:
+        frozen = json.dumps(inventory, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        require(not synthetic_test and hashlib.sha256(frozen.encode()).hexdigest() == RESERVED_INVENTORY,
+                "outside the approved pilot reservation")
+        membership = hashlib.sha256("".join(sorted(train_hashes)).encode()).hexdigest()
+        require(len(train_hashes) == 76 and membership == RESERVED_TRAIN_IMAGES, "frozen training set required")
     keys = ("sha256", "piece_id", "capture_id")
     duplicates = {k: Counter(identity(r.get(k)) for r in boards) for k in keys}
     counts = dict.fromkeys(MIX, 0)
@@ -102,7 +122,7 @@ def assess(inventory, root, train_hashes, *, synthetic_test=False):
             require(row["kind"] == kind, "row kind")
             for k in keys:
                 require(duplicates[k][identity(row.get(k))] == 1, f"duplicate {k}")
-            width, height = check_board(row, root, train_hashes)
+            width, height = check_board(row, root, train_hashes, prospective=prospective)
         except (KeyError, TypeError, ValueError, OSError) as exc:
             errors.append(f"row {idx}: {exc}")
             continue
@@ -113,7 +133,8 @@ def assess(inventory, root, train_hashes, *, synthetic_test=False):
             annotations.append(dict(id=len(annotations)+1, image_id=idx, bbox=bbox, category_id=box["class_id"],
                                     area=bbox[2]*bbox[3], iscrowd=0))
     ready = counts == MIX and not errors
-    return dict(kind=kind, ready=ready, eligible=counts, missing={g:max(0,n-counts[g]) for g,n in MIX.items()},
+    return dict(kind=kind, ready=ready, admission=admission,
+                eligible=counts, missing={g:max(0,n-counts[g]) for g,n in MIX.items()},
                 errors=errors), dict(images=images, annotations=annotations, categories=CATEGORIES)
 
 

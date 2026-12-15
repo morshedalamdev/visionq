@@ -1,12 +1,7 @@
 # VisionQ v2
 
-VisionQ v2 is a project in development for surface-defect inspection. In the planned workspace, users will select a defect type, submit up to 25 images, review marked-up results, and ask plain-text questions about defects and using VisionQ.
+VisionQ is an open-source web application in development for surface inspection. Select one defect, submit 1–25 still images and review the original and marked-up images, detection counts and individual failures. Reopen a saved batch or retry a failed image without processing the others again.
 
-The [local development guide](docs/development.md) starts the model-free React and FastAPI workspace with a private PostgreSQL database. Inspection and Chat are previews.
+The first profile covers live and dead knots in sawn timber. **The local workspace uses synthetic detector results.** The RF-DETR Nano pilot verified training and checkpoint reload. Detector qualification and production integration are still open.
 
-The v2 implementation starts from scratch. Its architecture follows VisionQ
-v1’s separation of the web interface, API, background processing, data, and
-deployment.
-
-See the [documentation index](docs/README.md) for the v2 system design and the
-historical v1 release.
+[Run locally](docs/development.md) · [Architecture and delivery plan](docs/design/visionq-v2-system-design-and-development-plan.md) · [Documentation](docs/README.md)

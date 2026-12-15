@@ -49,16 +49,19 @@ twice, checks its JSON and verifies the root HTML.
 sh tests/integration/bootstrap.sh
 ```
 
-Open [the workspace](http://127.0.0.1:8020/) in a browser. Expect **Ready**,
-Inspection and Chat side by side, and **Synthetic timber** with ID
-`timber-001`. At 760 px or narrower, switch between the two views.
-The status refresh button repeats the checks. Inspection supports local image selection and review. The Submit client sends
-`POST /api/v1/batches` with an `Idempotency-Key` header, a `defect_type`
-field and ordered, repeated `files` parts. A 202 response supplies
-`batch_id`. PostgreSQL stores the ordered batch before acceptance. A separate worker reads
-private originals and publishes fixture outcomes to the same batch. The local
-Compose stack uses a single configured development caller. Chat generation is disabled. The fixture is a synthetic database record with no photo or model
-output. The script checks HTML, so confirm the rendered UI separately.
+Open [the workspace](http://127.0.0.1:8020/) on a desktop or phone-sized viewport. Check **Ready**, the inspection form and **Synthetic timber** with ID `timber-001`. The status button repeats the checks. To test a batch, choose one knot type, add still JPEG or PNG files and submit. Inspect the ordered results, open an overlay and refresh the page.
+
+The client sends `POST /api/v1/batches` with an `Idempotency-Key` header, a `defect_type` field and ordered, repeated `files` parts. A 202 response supplies `batch_id`. PostgreSQL stores the ordered batch before acceptance. The worker reads private originals and publishes deterministic fixture results. The local Compose stack uses one configured development caller. Keep it bound to loopback.
+
+### Upgrading a previous development database
+
+Back up PostgreSQL and the image volume before upgrading. Revision `v2_0006` permanently removes the four retired tables from revisions `v2_0004` and `v2_0005`. Downgrading cannot recover their rows. Inspection batches, items, retry receipts, originals and overlays are preserved. Use the same Compose project, credentials and volumes. Review any orphan services before removing them.
+
+```sh
+docker compose up -d --build --wait --remove-orphans
+docker compose exec -T workspace alembic upgrade head
+docker compose exec -T workspace alembic current
+```
 
 ### Individual commands
 
@@ -108,7 +111,7 @@ fresh lease-recovery budget while keeping the lifetime attempt count.
 
 For a disposable smoke run, confirm the project name in the same shell.
 The following command deletes only that project's containers, networks
-and database volume. Keep the guard so a regular development database survives.
+and database and artifact volumes. Keep the guard so a regular development database survives.
 
 ```sh
 case "$COMPOSE_PROJECT_NAME" in
@@ -118,79 +121,3 @@ esac
 ```
 
 For routine development, `docker compose down` keeps the database.
-
-## Approved help retrieval
-
-From the project root, run these commands against the local Compose stack
-after building the workspace image.
-
-```sh
-docker compose exec -T workspace alembic upgrade head
-docker compose exec -T workspace python -m retrieval.index
-docker compose exec -T workspace python -m retrieval 'When can I retry an individual failed image?'
-```
-
-The Python entry point is `retrieval.retrieve(question)`. The CLI prints the same
-result as JSON. An evidence result contains up to three ranked passages, each
-with document ID, section ID, revision, document title, heading and passage text.
-For example, the retry question returns `recovery#retry@r2`. A no-evidence result
-contains `"outcome": "no_evidence"` and an empty passage list.
-
-Keep Markdown revisions under `docs/help/published/<document-id>/rN.md`.
-Use one document title and section headings such as `## Image capture {#capture}`.
-Keep the section ID when editing a heading. Place material awaiting review under
-`docs/help/drafts/`. To activate reviewed changes, add a new revision, set its
-document entry in `docs/help/active.toml`, rebuild the image and rerun the
-index command. The manifest lists the whole active corpus. A single transaction
-switches every entry. Re-indexing reuses unchanged revisions. An attempt to change
-the bytes of an already indexed revision fails and rolls back the switch.
-
-Search uses PostgreSQL English full-text search over section headings and
-passage bodies. After a small set of question and synonym normalizations,
-all remaining non-stopword terms must match one active passage, including any
-unfamiliar subject. A question containing only generic workspace terms such
-as “image” also yields no evidence. Matching passages are ranked by cover
-density with higher weight for headings. This conservative lexical rule can
-abstain on paraphrases with vocabulary outside the corpus.
-
-Run the three PostgreSQL checks with the source corpus mounted read-only so
-the fixture can exercise a draft. Its temporary revision switches roll back.
-
-```sh
-docker compose run --rm --no-deps -T -v ./docs/help:/app/docs/help:ro workspace python - < tests/integration/help-retrieval.py
-```
-
-## Local text Chat API
-
-After migration and help indexing, create a conversation with
-`POST /api/v1/conversations`. Send `{"text":"What is the maximum file size?"}`
-to `POST /api/v1/conversations/{id}/messages` with a unique `Idempotency-Key`.
-Reopen the conversation with `GET /api/v1/conversations/{id}`. Access uses
-the same configured local caller as inspection. Render the answer as text.
-Each turn includes its position, stable ID, retrieved references and checked
-sources. Reusing a key returns the saved turn. Changing its text returns 409.
-To request a fresh attempt after a recorded generation error, use a new key.
-
-The workspace sends the private adapter at most two previous question/answer
-pairs, the current question and up to three current published passages. The
-M4 fixture returns approved passage text. “Can you repeat that?” retrieves
-the previous topic again. “Does my uploaded image have a knot?” exercises the
-fixed inspection redirect. These are deterministic integration examples.
-Model integration and semantic routing qualification remain open.
-
-To exercise the three API scenarios on a disposable local Compose project,
-use the database password and project setup above, then run:
-
-```sh
-export VISIONQ_CHAT_FIXTURE_PROBES=1
-docker compose build workspace
-docker compose up -d --wait --pull never
-docker compose exec -T workspace alembic upgrade head
-docker compose exec -T workspace python -m retrieval.index
-docker compose exec -T workspace python - < tests/integration/chat-turns.py
-docker compose logs generation
-```
-
-The probe setting enables synthetic fault responses and history digests
-for this test run. Compare the follow-up history digest printed by the
-test with the digest emitted by the fixture.
