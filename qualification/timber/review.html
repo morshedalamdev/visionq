@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Timber · Offline review</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#eef2f4;color:#192f38;font:14px/1.5 system-ui,sans-serif}
+header,.bar,.links{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+header{background:#152f39;color:white;padding:15px 2vw;gap:14px}
+h1,h2,p{margin:0}h1{font-size:18px;letter-spacing:-.4px}h2{font-size:15px}
+header a{color:#c1e9e4}a{color:#006862;text-underline-offset:3px}
+progress{accent-color:#48c5b7;width:108px;height:9px}
+.spacer{flex:1}button,input,select,textarea{font:inherit;color:inherit;border-radius:6px;border:1px solid #bacbd0;background:white;padding:7px 10px}
+button{cursor:pointer;font-size:13px;font-weight:600;color:#183942}
+button:hover:enabled,button[aria-pressed=true]{background:#e4f5f3;border-color:#00847c}
+button:disabled{opacity:.48;cursor:default}
+.primary{background:#00736c;color:white;border-color:#00736c}
+.primary:hover:enabled{background:#005853}
+:focus-visible{outline:3px solid #ec9823;outline-offset:2px}
+main{display:grid;grid-template-columns:252px minmax(0,1fr) 286px;gap:14px;max-width:1800px;margin:16px auto;padding:0 1.5vw;align-items:start}
+section,aside{padding:16px;background:white;border:1px solid #dce5e7;border-radius:12px;box-shadow:0 2px 5px #00263506}
+#tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 4px;margin:14px 0}
+#tiles button{padding:3px;font:11px/1.5 ui-monospace,monospace;position:relative}
+#tiles img{width:100%;display:block;aspect-ratio:1;margin-bottom:3px}
+#tiles [aria-current=true]{box-shadow:0 0 0 2px #00847c;background:#e4f5f3}
+#tiles .done::after{content:"✓";position:absolute;right:2px;top:2px;background:#173b44;color:white;padding:0 4px;border-radius:5px}
+#key{font:600 18px ui-monospace,monospace;letter-spacing:1px}
+#stage{margin:13px 0;display:grid;grid-template:100% / 100%;place-items:center;background:#182635;border-radius:6px;overflow:hidden;height:clamp(330px,calc(100vh - 290px),900px)}
+#photo{object-fit:contain;width:100%;height:100%;min-height:0;min-width:0}
+#explanation{margin-top:12px} .muted,small{font-size:13px;color:#48616b}
+.links{justify-content:space-between;margin-top:12px;font-size:13px}
+#state{font-size:11px;font-weight:700;letter-spacing:.4px;background:#e9eff1;border-radius:6px;padding:4px 7px}
+label{display:block;font-size:13px;font-weight:600;margin-top:14px}
+input,select,textarea{display:block;width:100%;margin-top:4px;font-size:14px;font-weight:400}
+textarea{resize:vertical} #save{width:100%;margin:15px 0 6px}
+details{margin-top:15px;border-top:1px solid #dce5e7;padding-top:12px;font-size:13px}
+summary{cursor:pointer;font-weight:600}
+details p{margin:8px 0}
+#feedback{color:#b03919;font-size:13px}#checkpoint{color:#ffe5ae;font-size:13px}
+@media(max-width:1130px){
+main{grid-template-columns:minmax(0,1fr) 285px}
+nav{grid-column:1/-1;grid-row:2}
+#tiles{grid-template-columns:repeat(auto-fit,minmax(74px,1fr))}
+}
+@media(max-width:740px){main{display:flex;flex-direction:column}nav{order:3}main>*{width:100%}#stage{height:85vw}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Timber review</h1>
+  <progress id="progress" aria-label="Completed" value="0"></progress><span id="count"></span>
+  <span class="spacer"></span><span id="checkpoint" role="status">Offline · session only</span>
+  <a href="GUIDE.md" target="_blank" rel="noopener">Guide</a>
+  <button id="resume">Resume JSON</button><input hidden id="file" type="file" accept=".json" style="display:none">
+  <button id="export">Export JSON</button>
+</header>
+<main>
+<nav aria-label="Contact sheets">
+  <section>
+    <div class="bar"><h2 id="page" class="spacer"></h2>
+      <button id="back" aria-label="Previous sheet">‹</button><button id="more" aria-label="Next sheet">›</button>
+    </div>
+    <div id="tiles"></div>
+    <div class="links"><a id="sheet" target="_blank" rel="noopener">Open sheet ↗</a><button id="pending">First pending</button></div>
+  </section>
+</nav>
+<section aria-label="Inspection">
+  <div class="bar"><h2 id="key"></h2><span class="muted spacer" id="position"></span>
+    <button id="previous">Previous</button><button id="next">Next →</button>
+  </div>
+  <div id="stage"><img id="photo" alt="Inspection image"></div>
+  <div class="bar">
+    <button id="original">Original</button><button id="reveal">Reveal annotation</button>
+    <button id="detail" hidden>Paired detail</button>
+  </div>
+  <p class="muted" id="explanation" role="status"></p>
+  <div class="links"><a id="full" target="_blank" rel="noopener">Full-resolution original ↗</a>
+    <a id="marked" target="_blank" rel="noopener" hidden>Open comparison ↗</a>
+  </div>
+</section>
+<aside aria-label="Decision ledger">
+  <div class="bar"><h2 class="spacer">Decision</h2><span id="state"></span></div>
+  <form id="form" autocomplete="off">
+    <label>Reviewer<input id="reviewer" required></label>
+    <label>Disposition<select id="decision" required><option value="">Choose after inspection</option></select></label>
+    <label>Reason<textarea id="reason" required rows="3"></textarea></label>
+    <label>Observations (optional)<textarea id="observations" rows="3"></textarea></label>
+    <button class="primary" id="save">Save in session</button>
+    <p id="feedback" role="alert"></p>
+    <small id="saved" role="status"></small>
+  </form>
+  <details open><summary>Inspection guide</summary>
+    <p>Check the full original before revealing the annotation. Inspect every edge and count all live and dead knots.</p>
+    <p>Require a clear class and one tight box per visible body, including its rim and separation along it. Exclude radiating cracks, stains, shadows, joints and grain. Never infer hidden extent.</p>
+    <p>Require a clear center and contour at the frame. Exclude severe fragments. Flag clear errors for correction. Refer uncertain attachment, class, boundaries or possible missing knots to a specialist.</p>
+  </details>
+  <details><summary>Save and resume</summary>
+    <p>Save each decision in this session, then export JSON regularly and before leaving. Keep every checkpoint privately outside this folder. Reopen this page and resume from the latest export.</p>
+  </details>
+</aside>
+</main>
+<script>
+"use strict";
+const batch = __BATCH_DATA__;
+const $ = id => document.getElementById(id);
+const {ids, sheetSize, decisions, blank} = batch;
+const fresh = review_id => ({review_id, ...blank});
+let rows = ids.map(fresh), index = 0, dirty = false, changes = 0;
+let shownSheet = -1, revealed = false;
+const fields = ["reviewer", "decision", "reason", "observations"];
+for (const d of decisions) $("decision").add(new Option(d, d));
+$("progress").max = rows.length;
+
+function progress() {
+  const n = rows.filter(r => r.decision !== "PENDING").length;
+  $("progress").value = n;
+  $("count").textContent = n + " / " + rows.length + " completed";
+  $("pending").disabled = n === rows.length;
+  $("checkpoint").textContent = dirty ? "Unsaved fields" : changes ?
+    "Export needed · " + changes + " saved edits" : "Offline · session only";
+  $("export").disabled = dirty;
+  $("resume").disabled = dirty || changes > 0;
+  for (const tile of $("tiles").children) {
+    const i = Number(tile.dataset.index);
+    tile.setAttribute("aria-current", String(i === index));
+    tile.classList.toggle("done", rows[i].decision !== "PENDING");
+  }
+}
+
+function contactSheet(page) {
+  if (shownSheet === page) return;
+  shownSheet = page;
+  $("page").textContent = "Sheet " + (page+1) + " of " + Math.ceil(ids.length / sheetSize);
+  $("back").disabled = page === 0;
+  $("more").disabled = (page+1)*sheetSize >= ids.length;
+  $("sheet").href = "sheets/" + (page+1) + ".png";
+  $("tiles").replaceChildren();
+  const start = page*sheetSize;
+  ids.slice(start, start+sheetSize).forEach((id, j) => {
+    const button = document.createElement("button"), img = new Image();
+    button.dataset.index = start+j;
+    img.src = "originals/" + id + ".jpg";
+    img.alt = "";
+    button.append(img, id);
+    button.onclick = () => go(start+j);
+    $("tiles").append(button);
+  });
+}
+
+// Always load the unmarked frame first, including on resume.
+function view(mode) {
+  const id = ids[index], boxed = batch.boxed.includes(id);
+  if (mode !== "original") revealed = true;
+  const detail = mode === "detail", marked = mode !== "original" && boxed;
+  const path = marked ? (detail ? "details/" : "overlays/") + id + ".png" : $("full").getAttribute("href");
+  $("detail").hidden = !(revealed && boxed);
+  $("marked").hidden = !marked;
+  if (marked) $("marked").href = path;
+  else $("marked").removeAttribute("href");
+  $("reveal").textContent = !revealed ? "Reveal annotation" : boxed ? "Publisher box" : "Publisher information";
+  for (const btn of ["original", "reveal", "detail"])
+    $(btn).setAttribute("aria-pressed", String(btn === mode));
+  $("explanation").textContent = mode === "original" ? "Unmarked frame · inspect the entire original before revealing annotations." :
+    !boxed ? "No publisher box. Inspect the entire frame for both live and dead knots." :
+    detail ? "Original on the left · publisher live-knot box on the right." :
+    "Publisher class · live knot. Cyan indicates the supplied box.";
+  $("save").disabled = $("reveal").disabled = true;
+  const img = new Image();
+  img.id = "photo";
+  img.alt = id + " · " + mode;
+  img.onload = () => {
+    if ($("photo") !== img) return;
+    $("reveal").disabled = false;
+    $("save").disabled = !revealed;
+  };
+  img.onerror = () => {
+    if ($("photo") === img) $("explanation").textContent = "Missing image. Stop and report this ID.";
+  };
+  $("photo").replaceWith(img);
+  img.src = path;
+}
+
+function go(i) {
+  if (dirty && !confirm("Discard unsaved fields for this image?")) return;
+  index = i;
+  dirty = revealed = false;
+  const r = rows[i];
+  $("key").textContent = r.review_id;
+  $("position").textContent = (i+1) + " of " + rows.length;
+  $("previous").disabled = i === 0;
+  $("next").disabled = i === rows.length-1;
+  $("full").href = "originals/" + r.review_id + ".jpg";
+  $("feedback").textContent = "";
+  $("state").textContent = r.decision;
+  $("saved").textContent = r.reviewed_at || "Reveal the annotation before saving. Export JSON before closing.";
+  for (const name of fields) $(name).value = r[name] === "PENDING" && name === "decision" ? "" : r[name];
+  contactSheet(Math.floor(i/sheetSize));
+  progress();
+  view("original");
+}
+
+$("previous").onclick = () => go(index-1);
+$("next").onclick = () => go(index+1);
+$("back").onclick = () => go((shownSheet-1)*sheetSize);
+$("more").onclick = () => go((shownSheet+1)*sheetSize);
+$("pending").onclick = () => go(rows.findIndex(r => r.decision === "PENDING"));
+for (const id of ["original", "reveal", "detail"]) $(id).onclick = () => view(id);
+$("form").oninput = () => { dirty = true; progress(); };
+$("form").onsubmit = event => {
+  event.preventDefault();
+  if (!revealed || $("save").disabled) return;
+  const row = fresh(ids[index]);
+  for (const name of fields) row[name] = $(name).value.trim();
+  if (!row.reason || !row.reviewer || !decisions.includes(row.decision)) {
+    $("feedback").textContent = "Enter your identity, decision and reason.";
+    return;
+  }
+  row.reviewed_at = new Date().toISOString();
+  rows[index] = row;
+  dirty = false;
+  changes++;
+  go(index);
+};
+
+$("export").onclick = () => {
+  const data = {schema:batch.schema, batch:batch.batch, records:rows};
+  const file = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(file);
+  a.download = "review-" + batch.batch.slice(0, 10) + "-" + Date.now() + ".json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  changes = 0;
+  progress();
+  $("checkpoint").textContent = "Check your saved JSON before leaving";
+};
+
+const sameKeys = (a,b) => Object.keys(a).length === Object.keys(b).length && Object.keys(b).every(k => Object.hasOwn(a,k));
+function valid(r, i) {
+  if (!sameKeys(r, fresh(ids[i])) || r.review_id !== ids[i]) return false;
+  if (r.decision === "PENDING") return Object.keys(blank).every(k => r[k] === blank[k]);
+  return decisions.includes(r.decision) && fields.every(k => typeof r[k] === "string") &&
+    r.reviewer.trim() && r.reason.trim() && typeof r.reviewed_at === "string" &&
+    new Date(r.reviewed_at).toISOString() === r.reviewed_at;
+}
+$("resume").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const file = $("file").files[0];
+  if (!file) return;
+  $("file").value = "";
+  try {
+    const data = JSON.parse(await file.text());
+    if (!sameKeys(data, {schema:0,batch:0,records:0}) || data.schema !== batch.schema ||
+        data.batch !== batch.batch || !Array.isArray(data.records) ||
+        data.records.length !== rows.length || !data.records.every(valid)) throw Error();
+    if (dirty || changes) return;
+    if (rows.some(r => r.reviewed_at) && !confirm("Replace this session with the selected checkpoint?")) return;
+    rows = data.records;
+    go(Math.max(0, rows.findIndex(r => r.decision === "PENDING")));
+  } catch {
+    $("feedback").textContent = "Invalid checkpoint or different batch. Session unchanged.";
+  }
+};
+window.onbeforeunload = e => {
+  if (dirty || changes) { e.preventDefault(); e.returnValue = true; }
+};
+go(0);
+</script>
+</body>
+</html>
