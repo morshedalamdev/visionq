@@ -197,39 +197,67 @@ def prepare(folder, batch, picks):
 
 GUIDE = """# Timber review · independent inspection
 
-Open index.html locally with JavaScript enabled. Keep the reviewer folder together.
-Use only this folder during review. Work in order. Sheets and thumbnails are for
-navigation only. Each tile carries the same ID as the full image and ledger.
+Open index.html locally with JavaScript enabled. Work in order using only this
+reviewer folder and its neutral IDs. Contact sheets, thumbnails and scaled
+previews are navigation aids. Never decide from them.
 
-1. Inspect the unmarked full frame first. Open the original at native resolution.
-   Check every edge, each possible knot, attachment and distinct instance.
-2. Reveal the publisher information. Compare the original with the cyan outline
-   and the paired detail (original left, overlay right). Context stops at the
-   actual frame. If there is no box, inspect the entire original for both live
-   and dead knots. A missing label is no guarantee of absence.
-3. Verify class and instance count. Require one tight box per visible body,
-   including the defining rim and any separation along it. Leave out radiating
-   cracks, stains, shadows, joints and surrounding grain. Darkness or a crack
-   alone does not establish a dead knot. At an edge require a clear center and
-   contour. Never infer hidden extent.
-4. Enter your identity, disposition, reason and any observations. Record the
-   decision for the whole image. Save in session before moving on. The timestamp
-   comes from the local clock in UTC. Revisit by ID to check a saved record.
+## Before revealing the annotation
 
-- RETAIN only when all instances, classes and boxes agree, or both targets are absent.
-- EXCLUDE an unusable view or severe fragment.
-- CORRECTION_REQUIRED for clear errors including missing or extra objects, wrong
-  class, incomplete body or rim, loose or merged boxes. Describe the issue only.
-- SPECIALIST_REQUIRED for uncertain attachment, class, cavities, boundaries,
-  merged bodies or possible missing instances. Escalate immediately by review ID.
+1. Open Full-resolution original. Inspect the whole unmarked 1500 × 1500 image
+   at 1:1, panning through overlapping native-resolution tiles if needed. Check
+   all four edges and corners for cut centers, turning arcs and displaced fibres.
+   Look for both live and dead knots everywhere, including possible extra bodies.
+2. Start at each center. Trace the face out to the defining outer rim that turns
+   back around it. Include separation along that rim. Follow surrounding grain
+   beyond it. Leave out halos, distant bent grain, radiating cracks, stains,
+   shadows and joints. Never estimate hidden extent.
+3. Trace the interface on both sides of darker areas. Do fibres join across the
+   color change or does a lip, interruption or gap follow the rim? Continuous
+   fibres can suggest staining. Darkness, discoloration, shadow or a crack alone
+   cannot establish a dead knot.
+4. Check possible sockets for a returning wall enclosing an interior, remnants
+   and displaced grain. Compare with lifted chips, torn grain and surface damage
+   where angular fibres cast a one-sided shadow and grain continues past a tear.
+   A bright lip alone cannot distinguish them.
+5. Record what you see in Observations before reveal. For an uncertain boundary,
+   name a specific landmark, its location and how it connects to the body.
 
-Keep every source and label together. Never edit boxes or turn a withheld
-positive into a control. Leave uninspected images PENDING.
+## Compare and record one primary decision
+
+Reveal the publisher information. Compare the full overlay and paired detail
+(original left, overlay right) where supplied. Recheck the same point on the
+unmarked original wherever cyan covers a landmark. Check the entire frame for
+both classes even when there is no box.
+
+- RETAIN a positive only with clear attachment, class and count and one tight
+  box per whole visible body including its defining rim. At an edge require a
+  reliable visible center, contour, class and box. Retain a control only when
+  both classes are absent with no unresolved knot-like feature anywhere.
+- EXCLUDE an unusable view or known severe fragment.
+- CORRECTION_REQUIRED needs a demonstrable error. Name the visible tissue that
+  crosses the box, clearly unrelated timber inside an overextended box, or
+  evidence of a definite class or instance error.
+- SPECIALIST_REQUIRED applies to uncertainty about attachment, class, boundary,
+  count or negative status. Refer inseparable bodies, possible missing instances,
+  obscured interfaces and unresolved pockets or edge features by ID. An uncertain
+  pocket prevents retention as a control without proving a missing instance.
+
+Enter your identity and reason. Preserve every additional issue and consequence
+in Observations. If a geometry error stands independently, record the correction
+first and keep any attachment referral open. If the error depends on resolving
+ambiguity, refer first. Withhold the image and all labels together until every
+concern is resolved. Never draw replacement boxes, edit labels or drop a box to
+make a control. Leave uninspected images PENDING.
+
+Choose Save in session before moving on. The local clock supplies the UTC time.
+Revisit by neutral ID to check a saved record.
 
 ## Checkpoint and resume
 
-Save in session updates memory only. Export JSON regularly, before interruptions
-and at completion. Keep each download in a private location outside this package.
+Save in session updates memory only. Export JSON and explicitly confirm after
+every 10 completed decisions, before interruptions and at batch completion,
+including the final partial group. Keep each batch's downloads separate and
+private outside this package.
 Choose Confirm JSON and select the downloaded file. The workspace compares every
 byte with the current session without importing it. Wait for “Checkpoint confirmed”
 before closing or reloading. If canceled, blocked or different, stay on the page,

@@ -88,18 +88,19 @@ nav{grid-column:1/-1;grid-row:2}
     <label>Reviewer<input id="reviewer" required></label>
     <label>Disposition<select id="decision" required><option value="">Choose after inspection</option></select></label>
     <label>Reason<textarea id="reason" required rows="3"></textarea></label>
-    <label>Observations (optional)<textarea id="observations" rows="3"></textarea></label>
+    <label>Observations · start before reveal<textarea id="observations" rows="3"></textarea></label>
     <button class="primary" id="save">Save in session</button>
     <p id="feedback" role="alert"></p>
     <small id="saved" role="status"></small>
   </form>
   <details open><summary>Inspection guide</summary>
-    <p>Check the full original before revealing the annotation. Inspect every edge and count all live and dead knots.</p>
-    <p>Require a clear class and one tight box per visible body, including its rim and separation along it. Exclude radiating cracks, stains, shadows, joints and grain. Never infer hidden extent.</p>
-    <p>Require a clear center and contour at the frame. Exclude severe fragments. Flag clear errors for correction. Refer uncertain attachment, class, boundaries or possible missing knots to a specialist.</p>
+    <p>Read the Guide. Open the full 1500 × 1500 original at 1:1. Sweep the frame, edges and corners for both classes. Record centers, returning rims and landmarks before reveal.</p>
+    <p>Trace fibre continuity and separation. Color alone cannot establish class. Compare possible sockets with chips, tears and shadows. Recheck both classes across each control.</p>
+    <p>Check one tight box per visible body including the defining rim and separation. Exclude extended cracks and grain. Never infer hidden extent. Exclude known severe fragments.</p>
+    <p>Record one decision. Describe demonstrable errors for correction and refer uncertainties. Keep secondary concerns in Observations, including attachment when geometry is clearly wrong.</p>
   </details>
   <details><summary>Save and resume</summary>
-    <p>After saving decisions, choose Export JSON, then Confirm JSON and select the downloaded file. Wait for confirmation before leaving. Keep checkpoints private outside this folder. Reopen this page and resume from the latest confirmed export.</p>
+    <p>After every 10 decisions, before interruptions and after the final partial group, choose Export JSON, then Confirm JSON and select the download. Wait for confirmation before leaving. Keep files private outside this folder. Resume from this batch’s latest confirmed export.</p>
   </details>
 </aside>
 </main>
