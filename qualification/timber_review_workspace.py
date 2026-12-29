@@ -229,9 +229,13 @@ positive into a control. Leave uninspected images PENDING.
 ## Checkpoint and resume
 
 Save in session updates memory only. Export JSON regularly, before interruptions
-and at completion. Verify the file was saved locally and keep each version in
-a separate private location outside this package. Closing or reloading clears
-the session. Reopen index.html, choose Resume JSON and select your latest export.
+and at completion. Keep each download in a private location outside this package.
+Choose Confirm JSON and select the downloaded file. The workspace compares every
+byte with the current session without importing it. Wait for “Checkpoint confirmed”
+before closing or reloading. If canceled, blocked or different, stay on the page,
+retry Export JSON and confirm the new file. Repeat after further edits.
+
+Reopen index.html, choose Resume JSON and select your latest confirmed export.
 Check the count and a saved ID. Resume opens the first pending item. A complete
 export opens at the first item. Never merge sessions by hand. Report missing
 assets or import errors by ID. Return the export to the authorized local

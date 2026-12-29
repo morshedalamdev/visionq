@@ -56,6 +56,7 @@ nav{grid-column:1/-1;grid-row:2}
   <a href="GUIDE.md" target="_blank" rel="noopener">Guide</a>
   <button id="resume">Resume JSON</button><input hidden id="file" type="file" accept=".json" style="display:none">
   <button id="export">Export JSON</button>
+  <button id="confirm" hidden>Confirm JSON</button><input id="confirmation" type="file" accept=".json" style="display:none">
 </header>
 <main>
 <nav aria-label="Contact sheets">
@@ -98,7 +99,7 @@ nav{grid-column:1/-1;grid-row:2}
     <p>Require a clear center and contour at the frame. Exclude severe fragments. Flag clear errors for correction. Refer uncertain attachment, class, boundaries or possible missing knots to a specialist.</p>
   </details>
   <details><summary>Save and resume</summary>
-    <p>Save each decision in this session, then export JSON regularly and before leaving. Keep every checkpoint privately outside this folder. Reopen this page and resume from the latest export.</p>
+    <p>After saving decisions, choose Export JSON, then Confirm JSON and select the downloaded file. Wait for confirmation before leaving. Keep checkpoints private outside this folder. Reopen this page and resume from the latest confirmed export.</p>
   </details>
 </aside>
 </main>
@@ -120,8 +121,10 @@ function progress() {
   $("count").textContent = n + " / " + rows.length + " completed";
   $("pending").disabled = n === rows.length;
   $("checkpoint").textContent = dirty ? "Unsaved fields" : changes ?
-    "Export needed · " + changes + " saved edits" : "Offline · session only";
+    "Unconfirmed edits · " + changes : "Offline · session only";
   $("export").disabled = dirty;
+  $("confirm").hidden = !changes;
+  $("confirm").disabled = dirty;
   $("resume").disabled = dirty || changes > 0;
   for (const tile of $("tiles").children) {
     const i = Number(tile.dataset.index);
@@ -195,7 +198,7 @@ function go(i) {
   $("full").href = "originals/" + r.review_id + ".jpg";
   $("feedback").textContent = "";
   $("state").textContent = r.decision;
-  $("saved").textContent = r.reviewed_at || "Reveal the annotation before saving. Export JSON before closing.";
+  $("saved").textContent = r.reviewed_at || "Reveal the annotation before saving. Export and confirm before closing.";
   for (const name of fields) $(name).value = r[name] === "PENDING" && name === "decision" ? "" : r[name];
   contactSheet(Math.floor(i/sheetSize));
   progress();
@@ -225,17 +228,37 @@ $("form").onsubmit = event => {
   go(index);
 };
 
+const checkpointJSON = () => JSON.stringify({schema:batch.schema, batch:batch.batch, records:rows}, null, 2);
 $("export").onclick = () => {
-  const data = {schema:batch.schema, batch:batch.batch, records:rows};
-  const file = new Blob([JSON.stringify(data, null, 2)], {type:"application/json"});
+  const file = new Blob([checkpointJSON()], {type:"application/json"});
   const a = document.createElement("a");
   a.href = URL.createObjectURL(file);
   a.download = "review-" + batch.batch.slice(0, 10) + "-" + Date.now() + ".json";
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 30000);
-  changes = 0;
-  progress();
-  $("checkpoint").textContent = "Check your saved JSON before leaving";
+  if (changes) $("checkpoint").textContent = "Unconfirmed · select the download with Confirm JSON";
+};
+
+// A download request can be denied. Compare against the live session after the read.
+$("confirm").onclick = () => $("confirmation").click();
+$("confirmation").onchange = async () => {
+  const file = $("confirmation").files[0];
+  if (!file) return;
+  $("confirmation").value = "";
+  try {
+    const saved = new Uint8Array(await file.arrayBuffer());
+    if (dirty || !changes) return;
+    const current = new TextEncoder().encode(checkpointJSON());
+    if (saved.length !== current.length || !saved.every((byte, i) => byte === current[i])) {
+      $("checkpoint").textContent = "File differs · export and confirm the current session";
+      return;
+    }
+    changes = 0;
+    progress();
+    $("checkpoint").textContent = "Checkpoint confirmed";
+  } catch {
+    $("checkpoint").textContent = "Cannot read file · retry confirmation";
+  }
 };
 
 const sameKeys = (a,b) => Object.keys(a).length === Object.keys(b).length && Object.keys(b).every(k => Object.hasOwn(a,k));
