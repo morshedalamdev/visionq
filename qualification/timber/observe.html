@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' file:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Timber · Offline review</title>
+<style>
+__STYLE__
+#stage.native{display:block;overflow:auto;place-items:start;border-radius:0}
+#stage.native #photo{display:block;width:1500px;height:1500px;max-width:none}
+#receipt{overflow-wrap:anywhere;font:12px/1.5 monospace}
+#state{font-size:11px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Timber observations</h1>
+  <progress id="progress" aria-label="Completed" value="0"></progress><span id="count"></span>
+  <span class="spacer"></span><span id="checkpoint" role="status">Offline · session only</span>
+  <a href="GUIDE.md" target="_blank" rel="noopener">Guide</a>
+  <button id="resume">Resume JSON</button><input hidden id="file" type="file" accept=".json" style="display:none">
+  <button id="export">Export JSON</button>
+  <button id="confirm" hidden>Confirm JSON</button><input id="confirmation" type="file" accept=".json" style="display:none">
+</header>
+<main>
+<nav aria-label="Image navigation">
+  <section>
+    <div class="bar"><h2 id="page" class="spacer"></h2>
+      <button id="back" aria-label="Previous sheet">‹</button><button id="more" aria-label="Next sheet">›</button>
+    </div>
+    <div id="tiles"></div>
+    <div class="links"><span class="muted">Navigate by ID</span><button id="pending">First pending</button></div>
+  </section>
+</nav>
+<section aria-label="Inspection">
+  <div class="bar"><h2 id="key"></h2><span class="muted spacer" id="position"></span>
+    <button id="previous">Previous</button><button id="next">Next →</button>
+  </div>
+  <div id="stage"><img id="photo" alt="Inspection image"></div>
+  <div class="bar">
+    <button id="fit" aria-pressed="true">Fit frame</button>
+    <button id="native" aria-pressed="false">1:1 · Scroll to inspect</button>
+    <span class="spacer"></span><a id="full" target="_blank" rel="noopener">Open original ↗</a>
+  </div>
+  <p class="muted" id="explanation" role="status"></p>
+  <details open><summary>Inspection guide</summary>
+    <p>Use 1:1 at 100% zoom. Pan across the whole image, including every edge and corner. Look for both live and dead knots. Thumbnails are for navigation.</p>
+    <p>Describe distinct centers, rims and fibre continuity or separation. A dark mark or crack alone cannot establish a dead knot. Use only visible evidence. Record any uncertainty, possible extra bodies or limitations. Never infer hidden extent.</p>
+  </details>
+</section>
+<aside aria-label="Observation">
+  <div class="bar"><h2 class="spacer">Observation</h2><span id="state"></span></div>
+  <form id="form" autocomplete="off">
+    <label>Reviewer<input id="reviewer" required></label>
+    <label>Finding<select id="finding" required><option value="">Select after inspection</option>
+      <option>Live knot</option><option>Dead knot</option><option>Both classes</option>
+      <option>Neither class visible</option><option>Uncertain</option><option>Unusable view</option>
+    </select></label>
+    <label>Location or area inspected<input id="location" required></label>
+    <label>Visible evidence<textarea id="evidence" required rows="3"></textarea></label>
+    <label>Uncertainty or limitations<textarea id="limits" required rows="2" placeholder="Describe any limits or enter none"></textarea></label>
+    <button class="primary" id="save" disabled>Save in session</button>
+    <p id="feedback" role="alert"></p>
+    <small id="saved" role="status"></small>
+  </form>
+  <details open><summary>Checkpoint</summary>
+    <p>Every 10 observations, before a break and at completion, export JSON and confirm the downloaded file. Keep the latest confirmed file and its SHA-256 separately. Reopen this page and use Resume JSON.</p>
+    <p id="receipt"></p>
+  </details>
+</aside>
+</main>
+<script>
+"use strict";
+const batch = __BATCH_DATA__;
+const $ = id => document.getElementById(id);
+const {ids, blank, sheetSize} = batch;
+const fresh = review_id => ({review_id, ...blank});
+let rows = ids.map(fresh), index = 0, dirty = false, changes = 0;
+let shownSheet = -1;
+const fields = ["reviewer", "finding", "location", "evidence", "limits"];
+const choices = Array.from($("finding").options).slice(1).map(o => o.value);
+$("progress").max = rows.length;
+
+function progress() {
+  const n = rows.filter(r => r.status !== "PENDING").length;
+  $("progress").value = n;
+  $("count").textContent = n + " / " + rows.length + " completed";
+  $("pending").disabled = n === rows.length;
+  $("checkpoint").textContent = dirty ? "Unsaved fields" : changes ?
+    (n === rows.length || n % 10 === 0 ? "Checkpoint due · export and confirm" : "Unconfirmed edits · " + changes) : "Offline · session only";
+  $("export").disabled = dirty;
+  $("confirm").hidden = !changes;
+  $("confirm").disabled = dirty;
+  $("resume").disabled = dirty || changes > 0;
+  for (const tile of $("tiles").children) {
+    const i = Number(tile.dataset.index);
+    tile.setAttribute("aria-current", String(i === index));
+    tile.classList.toggle("done", rows[i].status !== "PENDING");
+  }
+}
+
+function contactSheet(page) {
+  if (shownSheet === page) return;
+  shownSheet = page;
+  $("page").textContent = "Page " + (page+1) + " of " + Math.ceil(ids.length / sheetSize);
+  $("back").disabled = page === 0;
+  $("more").disabled = (page+1)*sheetSize >= ids.length;
+  $("tiles").replaceChildren();
+  const start = page*sheetSize;
+  ids.slice(start, start+sheetSize).forEach((id, j) => {
+    const button = document.createElement("button"), img = new Image();
+    button.dataset.index = start+j;
+    img.src = "originals/" + id + ".jpg";
+    img.alt = "";
+    button.append(img, id);
+    button.onclick = () => go(start+j);
+    $("tiles").append(button);
+  });
+}
+
+function scale(native) {
+  const stage = $("stage");
+  stage.classList.toggle("native",native);
+  stage.scrollTo(0,0);
+  $("fit").setAttribute("aria-pressed", String(!native));
+  $("native").setAttribute("aria-pressed", String(native));
+}
+$("native").onclick = () => scale(true);
+$("fit").onclick = () => scale(false);
+
+function view() {
+  $("save").disabled = true;
+  scale(false);
+  $("explanation").textContent = "Loading image…";
+  const img = new Image();
+  img.id = "photo";
+  img.alt = ids[index];
+  img.onload = () => {
+    if ($("photo") !== img) return;
+    const ok = img.naturalWidth === 1500 && img.naturalHeight === 1500;
+    $("save").disabled = !ok;
+    $("explanation").textContent = ok ? "1500 × 1500 · inspect the entire frame at 1:1 before recording." : "Unexpected image size. Stop and report this ID.";
+  };
+  img.onerror = () => {
+    if ($("photo") === img) $("explanation").textContent = "Missing image. Stop and report this ID.";
+  };
+  $("photo").replaceWith(img);
+  img.src = $("full").getAttribute("href");
+}
+
+function go(i) {
+  if (dirty && !confirm("Discard unsaved fields for this image?")) return;
+  index = i;
+  dirty = false;
+  const r = rows[i];
+  $("key").textContent = r.review_id;
+  $("position").textContent = (i+1) + " of " + rows.length;
+  $("previous").disabled = i === 0;
+  $("next").disabled = i === rows.length-1;
+  $("full").href = "originals/" + r.review_id + ".jpg";
+  $("feedback").textContent = "";
+  $("state").textContent = r.status;
+  $("saved").textContent = r.reviewed_at || "Changes are held in memory. Export and confirm before closing.";
+  for (const name of fields) $(name).value = r[name];
+  contactSheet(Math.floor(i/sheetSize));
+  progress();
+  view();
+}
+
+$("previous").onclick = () => go(index-1);
+$("next").onclick = () => go(index+1);
+$("back").onclick = () => go((shownSheet-1)*sheetSize);
+$("more").onclick = () => go((shownSheet+1)*sheetSize);
+$("pending").onclick = () => go(rows.findIndex(r => r.status === "PENDING"));
+$("form").oninput = () => { dirty = true; progress(); };
+$("form").onsubmit = event => {
+  event.preventDefault();
+  if ($("save").disabled) return;
+  const row = fresh(ids[index]);
+  for (const name of fields) row[name] = $(name).value.trim();
+  if (fields.some(k => !row[k]) || !choices.includes(row.finding)) {
+    $("feedback").textContent = "Complete all fields, including any uncertainty.";
+    return;
+  }
+  row.status = "RECORDED";
+  $("receipt").textContent = "";
+  row.reviewed_at = new Date().toISOString();
+  rows[index] = row;
+  dirty = false;
+  changes++;
+  go(index);
+};
+
+// One canonical UTF-8 encoding. The checksum covers all fields and their order.
+const bytes = text => new TextEncoder().encode(text);
+const payload = records => JSON.stringify({schema:batch.schema, batch:batch.batch, records});
+async function digest(data) {
+  const result = await crypto.subtle.digest("SHA-256",data);
+  return Array.from(new Uint8Array(result), b => b.toString(16).padStart(2,"0")).join("");
+}
+async function encode(text) {
+  return JSON.stringify({...JSON.parse(text), sha256:await digest(bytes(text))},null,2);
+}
+$("export").onclick = async () => {
+  const text = payload(rows);
+  try {
+    const json = await encode(text);
+    if (dirty || text !== payload(rows)) return;
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([json],{type:"application/json"}));
+    a.download = "session-" + batch.batch.slice(0,10) + "-" + Date.now() + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href),30000);
+    if (changes) $("checkpoint").textContent = "Unconfirmed · select the download with Confirm JSON";
+  } catch {
+    $("feedback").textContent = "Export failed. Keep this page open and retry.";
+  }
+};
+
+const sameBytes = (a,b) => a.length === b.length && a.every((v,i) => b[i] === v);
+$("confirm").onclick = () => $("confirmation").click();
+$("confirmation").onchange = async () => {
+  const file = $("confirmation").files[0];
+  if (!file) return;
+  $("confirmation").value = "";
+  try {
+    const saved = new Uint8Array(await file.arrayBuffer());
+    const text = payload(rows);
+    const expected = bytes(await encode(text));
+    const hash = await digest(saved);
+    if (dirty || !changes || text !== payload(rows)) return;
+    if (!sameBytes(saved,expected)) {
+      $("checkpoint").textContent = "File differs · export and confirm the current session";
+      return;
+    }
+    changes = 0;
+    progress();
+    $("checkpoint").textContent = "Checkpoint confirmed";
+    $("receipt").textContent = "Confirmed SHA-256 · " + hash;
+  } catch {
+    $("checkpoint").textContent = "Cannot read file · retry confirmation";
+  }
+};
+
+function valid(r,i) {
+  if (r.review_id !== ids[i] || JSON.stringify(Object.keys(r)) !== JSON.stringify(Object.keys(fresh(ids[i])))) return false;
+  if (r.status === "PENDING") return Object.keys(blank).every(k => r[k] === blank[k]);
+  return r.status === "RECORDED" && choices.includes(r.finding) &&
+    fields.every(k => typeof r[k] === "string" && r[k].trim()) &&
+    typeof r.reviewed_at === "string" && new Date(r.reviewed_at).toISOString() === r.reviewed_at;
+}
+$("resume").onclick = () => $("file").click();
+$("file").onchange = async () => {
+  const file = $("file").files[0];
+  if (!file) return;
+  $("file").value = "";
+  const before = payload(rows);
+  try {
+    const raw = new Uint8Array(await file.arrayBuffer());
+    const data = JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(raw));
+    if (!Array.isArray(data.records) || data.records.length !== rows.length ||
+        !data.records.every(valid) || !sameBytes(raw,bytes(await encode(payload(data.records))))) throw Error();
+    const hash = await digest(raw);
+    if (dirty || changes || before !== payload(rows)) return;
+    if (rows.some(r => r.reviewed_at) && !confirm("Replace this session with the selected checkpoint?")) return;
+    rows = data.records;
+    go(Math.max(0, rows.findIndex(r => r.status === "PENDING")));
+    $("receipt").textContent = "Loaded SHA-256 · " + hash;
+  } catch {
+    $("feedback").textContent = "Invalid checkpoint or different package. Session unchanged.";
+  }
+};
+window.onbeforeunload = e => {
+  if (dirty || changes) { e.preventDefault(); e.returnValue = true; }
+};
+go(0);
+</script>
+</body>
+</html>
